@@ -50,7 +50,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | HĐ bán | Tab Công việc (Gantt, việc con, chuyển việc, duyệt hoàn thành, drawer + dòng thời gian) | GĐ3 | ☑ (`tasks/`: cây + lọc + nhóm + ▲▼ dời thứ tự thay kéo-thả; Gantt chỉ xem; chi tiết = trang riêng, deep link `taskId`) |
 | HĐ bán | Tab Tài liệu (cây thư mục, xem trước, tải lên) | GĐ3 | ☑ (`core/files/documents_browser.dart`; tải lên cả THƯ MỤC không có trên app — chỉ chọn nhiều tệp) |
 | HĐ bán | Tab Bảo lãnh | GĐ3 | ☑ (`guarantee/guarantee_view.dart` — dùng lại cho HĐ nhập GĐ4) |
-| HĐ bán | Tab Bảo hành / thiết bị / serial bàn giao (quét mã, linh kiện) | GĐ3 | ☐ |
+| HĐ bán | Tab Bảo hành / thiết bị / serial bàn giao (quét mã, linh kiện) | GĐ3 | ☑ (`features/contracts/warranty/`; 4 tab con theo `co.warranty.*.view`; không có nhập Excel / xuất serial bàn giao) |
 | HĐ nhập | Danh sách trong HĐ bán · Tạo/sửa · Thông tin + nhập cho nhiều HĐ bán | GĐ4 | ☐ |
 | HĐ nhập | Tab Bảng giá · Serial · Giao hàng · Logistics · Hải quan | GĐ4 | ☐ |
 | HĐ nhập | Tab Phải trả / Thanh toán 2 tầng · Bảo lãnh · Bảo hành NCC · Tiến độ | GĐ4 | ☐ |
@@ -292,39 +292,39 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/warranty-lookup` | ☐ |
-| GET | `/api/contracts/:id/deliveries` | ☐ |
-| POST | `/api/contracts/:id/deliveries` | ☐ |
-| PUT | `/api/out-deliveries/:id` | ☐ |
-| DELETE | `/api/out-deliveries/:id` | ☐ |
-| GET | `/api/contracts/:id/equipment` | ☐ |
-| POST | `/api/contracts/:id/equipment` | ☐ |
+| GET | `/api/warranty-lookup` | ☐ (màn Tra cứu bảo hành — GĐ6) |
+| GET | `/api/contracts/:id/deliveries` | ☑ |
+| POST | `/api/contracts/:id/deliveries` | ☑ |
+| PUT | `/api/out-deliveries/:id` | ☑ |
+| DELETE | `/api/out-deliveries/:id` | ☑ |
+| GET | `/api/contracts/:id/equipment` | ☑ |
+| POST | `/api/contracts/:id/equipment` | ☑ |
 | POST | `/api/contracts/:id/equipment/import` | ⛔ Excel — không làm |
-| PUT | `/api/equipment/bulk-warranty` | ☐ |
-| PUT | `/api/equipment/:id` | ☐ |
-| DELETE | `/api/equipment/:id` | ☐ |
-| POST | `/api/serials/check-import` | ☐ ⚠ xem lại (dán serial?) |
-| GET | `/api/equipment/:id/serials` | ☐ |
-| GET | `/api/serials/:id/components` | ☐ |
-| POST | `/api/equipment/:id/serials` | ☐ |
-| POST | `/api/contracts/:id/serials/import` | ☐ ⚠ xem lại (dán serial?) |
-| PUT | `/api/serials/bulk-warranty` | ☐ |
-| POST | `/api/serials/bulk-delete` | ☐ |
-| POST | `/api/serials/:id/replace` | ☐ |
-| POST | `/api/delivery-serials/:id/replace` | ☐ |
-| PUT | `/api/serials/:id` | ☐ |
-| DELETE | `/api/serials/:id` | ☐ |
-| GET | `/api/contracts/:id/warranty-cases` | ☐ |
-| POST | `/api/contracts/:id/warranty-cases` | ☐ |
-| PUT | `/api/warranty-cases/:id` | ☐ |
-| DELETE | `/api/warranty-cases/:id` | ☐ |
-| GET | `/api/warranty-cases/:id/equipment` | ☐ |
-| POST | `/api/warranty-cases/:id/equipment` | ☐ |
-| DELETE | `/api/warranty-case-equipment/:id` | ☐ |
-| GET | `/api/warranty-cases/:id/activities` | ☐ |
-| POST | `/api/warranty-cases/:id/activities` | ☐ |
-| DELETE | `/api/warranty-activities/:id` | ☐ |
-| GET | `/api/contracts/:id/warranty-activities` | ☐ |
+| PUT | `/api/equipment/bulk-warranty` | ☑ |
+| PUT | `/api/equipment/:id` | ☑ |
+| DELETE | `/api/equipment/:id` | ☑ |
+| POST | `/api/serials/check-import` | ☑ (cảnh báo serial chưa có ở phía nhập trước khi thêm) |
+| GET | `/api/equipment/:id/serials` | — (app lấy serial kèm danh sách thiết bị) |
+| GET | `/api/serials/:id/components` | ☑ |
+| POST | `/api/equipment/:id/serials` | ☑ |
+| POST | `/api/contracts/:id/serials/import` | ☑ (form "Thêm linh kiện" — dán/quét nhiều serial) |
+| PUT | `/api/serials/bulk-warranty` | ☑ |
+| POST | `/api/serials/bulk-delete` | ☑ |
+| POST | `/api/serials/:id/replace` | ☑ |
+| POST | `/api/delivery-serials/:id/replace` | ☐ (thay serial phía HĐ nhập — GĐ4) |
+| PUT | `/api/serials/:id` | ☑ |
+| DELETE | `/api/serials/:id` | ☑ |
+| GET | `/api/contracts/:id/warranty-cases` | ☑ |
+| POST | `/api/contracts/:id/warranty-cases` | ☑ |
+| PUT | `/api/warranty-cases/:id` | ☑ |
+| DELETE | `/api/warranty-cases/:id` | ☑ |
+| GET | `/api/warranty-cases/:id/equipment` | ☑ |
+| POST | `/api/warranty-cases/:id/equipment` | ☑ |
+| DELETE | `/api/warranty-case-equipment/:id` | ☑ |
+| GET | `/api/warranty-cases/:id/activities` | ☑ |
+| POST | `/api/warranty-cases/:id/activities` | ☑ |
+| DELETE | `/api/warranty-activities/:id` | ☑ |
+| GET | `/api/contracts/:id/warranty-activities` | ☑ |
 
 ### HĐ nhập — chung — GĐ4 (`contractInRoutes.js`, 4)
 

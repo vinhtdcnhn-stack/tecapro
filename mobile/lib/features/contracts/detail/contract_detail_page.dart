@@ -13,6 +13,7 @@ import '../receivable/receivable_tab.dart';
 import '../invoice/invoice_tab.dart';
 import '../guarantee/guarantee_view.dart';
 import '../tasks/tasks_tab.dart';
+import '../warranty/warranty_tab.dart';
 import '../../../core/format/formatters.dart' show toNum;
 import '../boq/boq_data.dart' show bienBanProvider;
 import 'completion.dart';
@@ -164,6 +165,7 @@ class _ContractDetailPageState extends ConsumerState<ContractDetailPage> {
       copyPrefix: 'HĐ ${s.contractNo} › Tài liệu › ',
     ),
     'contract-tasks' => TasksTab(scope: s, initialTaskId: widget.args.taskId),
+    'contract-warranty' => WarrantyTab(scope: s),
     _ => ComingSoonPage(title: t.label, webPath: '/qlda/${widget.id}?tab=${t.id}'),
   };
 }
