@@ -132,7 +132,7 @@ export async function runOverdueAlerts(asOf = null, { dryRun = false } = {}) {
 
   if (!dryRun) {
     for (const [uid, lines] of byUser) {
-      notifyAction([uid], `Cảnh báo công nợ quá hạn cần xử lý:\n${lines.join('\n')}`)
+      notifyAction([uid], `Cảnh báo công nợ quá hạn cần xử lý:\n${lines.join('\n')}`, { link: '/' })
     }
     // Ghi nhật ký đã gửi.
     const values = toSend.map((r, i) => `($${i * 2 + 1}, $${i * 2 + 2}, '${today}')`).join(',')

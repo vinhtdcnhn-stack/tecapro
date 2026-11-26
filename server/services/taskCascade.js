@@ -1,4 +1,5 @@
 import { notifyInfo, contractLabel } from './notify.js'
+import { contractTaskLink } from './notifyLinks.js'
 
 // Tự động cập nhật trạng thái việc CHA theo các việc CON (cây nhiều cấp).
 // Quy tắc: một node có việc con sẽ "Hoàn thành" khi MỌI con đã kết thúc
@@ -75,8 +76,8 @@ export async function notifyCascade(changed) {
       const assignee = Number(n.assigned_to) || null
       const creator = Number(n.created_by) || null
       const msg = `Công việc "${n.title}" (HĐ ${label}) tự chuyển sang "${n.status}" (theo các việc con).`
-      if (assignee) notifyInfo([assignee], msg)
-      if (creator && creator !== assignee) notifyInfo([creator], msg)
+      if (assignee) notifyInfo([assignee], msg, { link: contractTaskLink(n.contract_out_id, n.id) })
+      if (creator && creator !== assignee) notifyInfo([creator], msg, { link: contractTaskLink(n.contract_out_id, n.id) })
     } catch (e) { console.error('notifyCascade:', e) }
   }
 }

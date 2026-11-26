@@ -36,7 +36,16 @@ function setAuthCookie(res, user) {
   })
 }
 
+// Token cho app mobile (Flutter): KHÔNG dùng cookie — app lưu trong Keychain/Keystore và
+// gửi qua header Authorization: Bearer. Hạn dài hơn web (mặc định 30 ngày, đổi bằng
+// MOBILE_TOKEN_TTL_DAYS) để người dùng không phải đăng nhập lại hằng tuần; vẫn bị chặn
+// ngay khi đổi mật khẩu (token_version) hoặc nghỉ việc (is_active) như phiên web.
+const MOBILE_TOKEN_TTL_SEC = Math.max(1, Number(process.env.MOBILE_TOKEN_TTL_DAYS) || 30) * 24 * 3600
+function issueMobileToken(user) {
+  return signToken({ uid: user.id, role: user.role, tv: Number(user.token_version ?? 0) }, MOBILE_TOKEN_TTL_SEC)
+}
+
 export {
   USERS_TTL, LOOKUP_TTL, BCRYPT_ROUNDS, DUMMY_HASH,
-  PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT, setAuthCookie,
+  PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT, setAuthCookie, issueMobileToken,
 }

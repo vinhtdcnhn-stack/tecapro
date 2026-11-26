@@ -9,6 +9,7 @@ import { notifyAction, notifyInfo } from '../services/notify.js'
 import { bumpLive } from '../services/eventBus.js'
 import { invalidateUserDashboards, invalidateDashboardsForTenderItem } from '../services/cacheKeys.js'
 import { canDeleteEntry, ENTRY_DELETE_DENIED } from '../utils/entryDelete.js'
+import { tenderItemLink } from '../services/notifyLinks.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads')
@@ -207,8 +208,8 @@ export async function addEntry(req, res) {
       const label = await tenderLabel(rel.tenderId)
       const msg = `${actor || 'Ai đó'} · ${TYPE_LABEL[type]} ở đầu việc:\n${title} (Gói thầu ${label})\n${content}`
       // Báo cáo/chỉ đạo/quyết định cần nắm & xử lý → notifyAction; trao đổi → notifyInfo.
-      if (type === 'discussion') notifyInfo(related, msg)
-      else notifyAction(related, msg)
+      if (type === 'discussion') notifyInfo(related, msg, { link: tenderItemLink(itemId, true) })
+      else notifyAction(related, msg, { link: tenderItemLink(itemId, true) })
     }
   } catch (err) {
     console.error('tenderChecklist addEntry:', err)

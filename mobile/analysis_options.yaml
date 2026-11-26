@@ -1,0 +1,11 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+# Dự án viết dòng dài (~150 cột). Đặt cố định để `dart format` không ngắt về 80 cột.
+formatter:
+  page_width: 150

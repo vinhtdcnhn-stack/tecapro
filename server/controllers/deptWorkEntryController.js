@@ -11,6 +11,7 @@ import { deptWorkUnread } from '../services/liveCounts.js'
 import { bumpLive } from '../services/eventBus.js'
 import { invalidateUserDashboards, invalidateDashboardsForDeptWorkTask } from '../services/cacheKeys.js'
 import { canDeleteEntry, ENTRY_DELETE_DENIED } from '../utils/entryDelete.js'
+import { deptTaskLink } from '../services/notifyLinks.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads')
@@ -200,8 +201,8 @@ export async function addEntry(req, res) {
       const actor = await userName(req.user.id)
       const msg = `${actor} · ${TYPE_LABEL[type]} ở công việc:\n${title}\n${content}`
       // Báo cáo/chỉ đạo/quyết định cần nắm & xử lý → notifyAction; trao đổi → notifyInfo.
-      if (type === 'discussion') notifyInfo(related, msg)
-      else notifyAction(related, msg)
+      if (type === 'discussion') notifyInfo(related, msg, { link: deptTaskLink(taskId) })
+      else notifyAction(related, msg, { link: deptTaskLink(taskId) })
     }
   } catch (err) {
     console.error('deptWork addEntry:', err)

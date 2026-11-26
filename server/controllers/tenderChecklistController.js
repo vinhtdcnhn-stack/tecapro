@@ -4,6 +4,7 @@ import { logActivity } from './tenderController.js'
 import { userIsHead, userIsBidMakerOfItem } from '../middleware/tenderAccess.js'
 import { cacheWrap } from '../cache.js'
 import { tenderKey, tenderTabNotModified, invalidateTender } from '../services/cacheKeys.js'
+import { tenderItemLink } from '../services/notifyLinks.js'
 
 const CHECKLIST_TTL = 5 * 60 // 5'
 
@@ -112,7 +113,7 @@ export async function createItem(req, res) {
     if (assigneeId && assigneeId !== req.user.id) {
       const label = await tenderLabel(tenderId)
       const han = dueDate ? `\nHạn: ${fmtDate(dueDate)}` : ''
-      notifyAction([assigneeId], `Bạn được giao đầu việc: "${title}" — Gói thầu ${label}${han}`)
+      notifyAction([assigneeId], `Bạn được giao đầu việc: "${title}" — Gói thầu ${label}${han}`, { link: tenderItemLink(id) })
     }
     res.status(201).json({ success: true, id })
   } catch (err) {
@@ -148,7 +149,7 @@ export async function updateItem(req, res) {
     if (assigneeId && assigneeId !== cur[0].assignee_id && assigneeId !== req.user.id) {
       const label = await tenderLabel(cur[0].tender_id)
       const han = dueDate ? `\nHạn: ${fmtDate(dueDate)}` : ''
-      notifyAction([assigneeId], `Bạn được giao đầu việc: "${title}" — Gói thầu ${label}${han}`)
+      notifyAction([assigneeId], `Bạn được giao đầu việc: "${title}" — Gói thầu ${label}${han}`, { link: tenderItemLink(id) })
     }
     res.json({ success: true, id: rows[0].id })
   } catch (err) {
@@ -211,11 +212,11 @@ export async function updateItemStatus(req, res) {
       // Báo người được giao: cần xử lý → notifyAction (🔔 + đậm).
       if (cur[0].assignee_id && cur[0].assignee_id !== req.user.id) {
         notifyAction([cur[0].assignee_id],
-          `🔁 Yêu cầu làm lại (lần ${reworkCount}) đầu việc "${cur[0].title}"\nLý do: ${reason}`)
+          `🔁 Yêu cầu làm lại (lần ${reworkCount}) đầu việc "${cur[0].title}"\nLý do: ${reason}`, { link: tenderItemLink(id) })
       }
     } else if (cur[0].created_by && cur[0].created_by !== req.user.id) {
       // Báo người làm thầu (created_by) khi người được giao cập nhật.
-      notifyInfo([cur[0].created_by], `Đầu việc "${cur[0].title}" đã chuyển sang: ${status}`)
+      notifyInfo([cur[0].created_by], `Đầu việc "${cur[0].title}" đã chuyển sang: ${status}`, { link: tenderItemLink(id) })
     }
     res.json({ success: true, id })
   } catch (err) {

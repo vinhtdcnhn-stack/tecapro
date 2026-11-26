@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { notifyAction } from '../services/notify.js'
+import { tenderLink } from '../services/notifyLinks.js'
 import { userIsHead } from '../middleware/tenderAccess.js'
 import { cacheWrap } from '../cache.js'
 import {
@@ -162,7 +163,7 @@ export async function createTender(req, res) {
       `Tạo gói thầu "${v.package_name}"${bidMaker ? ` (giao người làm thầu ${bidMaker})` : ''}`)
     // Báo người làm thầu được giao (khác chính mình).
     if (bidMaker && bidMaker !== req.user.id) {
-      notifyAction([bidMaker], `Bạn được phân công làm gói thầu: "${v.package_name}"`)
+      notifyAction([bidMaker], `Bạn được phân công làm gói thầu: "${v.package_name}"`, { link: tenderLink(id) })
     }
     invalidateTenderMeta(id)
     res.status(201).json({ success: true, id })
@@ -220,7 +221,7 @@ export async function updateTender(req, res) {
     logActivity(id, req.user.id, 'update', `Cập nhật thông tin gói thầu`)
     // Báo người làm thầu mới được giao (khác trước đó & khác chính mình).
     if (head && bidMaker && bidMaker !== prevBidMaker && bidMaker !== req.user.id) {
-      notifyAction([bidMaker], `Bạn được phân công làm gói thầu: "${v.package_name}"`)
+      notifyAction([bidMaker], `Bạn được phân công làm gói thầu: "${v.package_name}"`, { link: tenderLink(id) })
     }
     invalidateTenderMeta(id)
     res.json({ success: true, id })

@@ -87,7 +87,9 @@ app.get('/api/health', async (_req, res) => {
     const r = await pool.query('select 1 as ok')
     healthCache = { at: Date.now(), db: r.rows[0].ok === 1 }
   }
-  res.json({ ok: true, db: healthCache.db })
+  // minMobileVersion: app Flutter thấp hơn bản này sẽ bị buộc cập nhật (API đổi không
+  // tương thích ngược). Bỏ trống MOBILE_MIN_VERSION = không ép.
+  res.json({ ok: true, db: healthCache.db, minMobileVersion: process.env.MOBILE_MIN_VERSION || null })
 })
 
 // Mount routes (apiRoutes tự chặn các route nội bộ bằng requireAuth, gồm cả /customers)

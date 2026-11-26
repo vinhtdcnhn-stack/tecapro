@@ -3,6 +3,7 @@
 import { pool } from '../db.js'
 import { notifyAction, notifyInfo } from '../services/notify.js'
 import { bumpLive } from '../services/eventBus.js'
+import { approvalLink } from '../services/notifyLinks.js'
 
 // Id người theo dõi (snapshot) của một đơn — để báo diễn biến.
 async function followerIds(requestId) {
@@ -118,10 +119,10 @@ export async function approveRequest(req, res) {
     await client.query('COMMIT')
 
     // Thông báo (fire-and-forget, sau commit).
-    if (advanced && nextApprovers.length) notifyAction(nextApprovers, `Bạn có đơn cần duyệt: ${reqRow.title}`)
+    if (advanced && nextApprovers.length) notifyAction(nextApprovers, `Bạn có đơn cần duyệt: ${reqRow.title}`, { link: approvalLink('inbox', id) })
     if (completed) {
-      notifyInfo([reqRow.requester_id], `Đơn của bạn đã được duyệt xong: ${reqRow.title}`)
-      notifyInfo(await followerIds(id), `Đề xuất bạn theo dõi đã được duyệt xong: ${reqRow.title}`)
+      notifyInfo([reqRow.requester_id], `Đơn của bạn đã được duyệt xong: ${reqRow.title}`, { link: approvalLink('my', id) })
+      notifyInfo(await followerIds(id), `Đề xuất bạn theo dõi đã được duyệt xong: ${reqRow.title}`, { link: approvalLink('following', id) })
     }
 
     res.json({ success: true, status: completed ? 'approved' : 'pending', advanced, completed })
@@ -162,8 +163,8 @@ export async function rejectRequest(req, res) {
     await client.query('COMMIT')
 
     const reason = comment ? `\nLý do: ${comment}` : ''
-    notifyInfo([reqRow.requester_id], `Đơn của bạn bị từ chối ở bước "${step.name}": ${reqRow.title}${reason}`)
-    notifyInfo(await followerIds(id), `Đề xuất bạn theo dõi bị từ chối ở bước "${step.name}": ${reqRow.title}`)
+    notifyInfo([reqRow.requester_id], `Đơn của bạn bị từ chối ở bước "${step.name}": ${reqRow.title}${reason}`, { link: approvalLink('my', id) })
+    notifyInfo(await followerIds(id), `Đề xuất bạn theo dõi bị từ chối ở bước "${step.name}": ${reqRow.title}`, { link: approvalLink('following', id) })
 
     res.json({ success: true, status: 'rejected' })
 

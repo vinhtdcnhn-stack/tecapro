@@ -6,6 +6,7 @@ import { DEPT_KT_CO_DIEN, userIsHeadOrDeputy } from '../middleware/deptWorkAcces
 import { userName, assigneeIds } from '../services/deptWorkNotify.js'
 import { notifyAction, notifyInfo } from '../services/notify.js'
 import { BASE_SELECT } from './deptWorkSelect.js'
+import { deptTaskLink } from '../services/notifyLinks.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const TASK_UPLOAD_ROOT = path.resolve(__dirname, '..', 'uploads', 'dept-work-tasks')
@@ -152,7 +153,7 @@ export async function createTask(req, res) {
     const recipients = assignees.map(a => a.user_id).filter(uid => uid !== req.user.id)
     if (recipients.length) {
       const actor = await userName(req.user.id)
-      notifyAction(recipients, `${actor} giao cho bạn công việc mới:\n${b.title.trim()}`)
+      notifyAction(recipients, `${actor} giao cho bạn công việc mới:\n${b.title.trim()}`, { link: deptTaskLink(taskId) })
     }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})
@@ -197,7 +198,7 @@ export async function updateTask(req, res) {
     if (recipients.length) {
       const actor = await userName(req.user.id)
       const changed = oldStatus !== status ? `\n${oldStatus} → ${status}` : ''
-      notifyInfo(recipients, `${actor} đã cập nhật công việc:\n${b.title.trim()}${changed}`)
+      notifyInfo(recipients, `${actor} đã cập nhật công việc:\n${b.title.trim()}${changed}`, { link: deptTaskLink(id) })
     }
   } catch (err) {
     console.error('deptWork updateTask:', err)
@@ -228,7 +229,7 @@ export async function deleteTask(req, res) {
     // Báo người được giao (trừ người xóa) rằng việc đã bị xóa.
     if (recipients.length && meta.rows.length) {
       const actor = await userName(req.user.id)
-      notifyInfo(recipients, `${actor} đã xóa công việc:\n${meta.rows[0].title}`)
+      notifyInfo(recipients, `${actor} đã xóa công việc:\n${meta.rows[0].title}`, { link: deptTaskLink() })
     }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})

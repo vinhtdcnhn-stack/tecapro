@@ -44,7 +44,7 @@ async function remindDueTasks() {
     pushLine(byUser, Number(r.assigned_to), `• "${r.title}" (HĐ ${label}) — ${trang} ${fmtDate(r.due_date)}`)
   }
   for (const [userId, lines] of byUser) {
-    notifyAction([userId], `Bạn có công việc cần xử lý:\n${lines.join('\n')}`)
+    notifyAction([userId], `Bạn có công việc cần xử lý:\n${lines.join('\n')}`, { link: '/' })
   }
 }
 
@@ -83,7 +83,7 @@ async function remindTasksDueSoon() {
   )
 
   for (const [userId, lines] of byUser) {
-    notifyAction([userId], `Công việc sắp tới hạn (còn ≤ ${DUE_SOON_DAYS} ngày):\n${lines.join('\n')}`)
+    notifyAction([userId], `Công việc sắp tới hạn (còn ≤ ${DUE_SOON_DAYS} ngày):\n${lines.join('\n')}`, { link: '/' })
   }
 }
 
@@ -124,7 +124,7 @@ async function remindDueReceivables() {
     for (const pm of pmByContract.get(Number(r.contract_out_id)) || []) pushLine(byUser, pm, line)
   }
   for (const [userId, lines] of byUser) {
-    notifyAction([userId], `Công nợ cần theo dõi thu:\n${lines.join('\n')}`)
+    notifyAction([userId], `Công nợ cần theo dõi thu:\n${lines.join('\n')}`, { link: '/' })
   }
 }
 
@@ -147,7 +147,7 @@ async function remindTenderDeadlines() {
     pushLine(byUser, Number(r.bid_maker_id), `• Gói thầu "${r.package_name}" — ${trang} ${fmtDate(r.submit_date)}`)
   }
   for (const [userId, lines] of byUser) {
-    notifyAction([userId], `Gói thầu cần chú ý hạn nộp:\n${lines.join('\n')}`)
+    notifyAction([userId], `Gói thầu cần chú ý hạn nộp:\n${lines.join('\n')}`, { link: '/cong-viec/dau-thau' })
   }
 }
 

@@ -2,6 +2,7 @@
 // Tách riêng khỏi approvalRequestController để giữ file dưới 500 dòng.
 import { pool } from '../db.js'
 import { notifyAction } from '../services/notify.js'
+import { approvalLink } from '../services/notifyLinks.js'
 
 // ── Admin XÓA MỀM một đơn (bất kỳ trạng thái, kể cả đã duyệt) ─────────────────
 // Không xóa cứng: đánh dấu deleted_* + lưu lý do + ghi sự kiện. Đơn vẫn hiển thị
@@ -31,7 +32,7 @@ export async function adminDeleteRequest(req, res) {
     await client.query('COMMIT')
 
     if (rows[0].requester_id) {
-      notifyAction([rows[0].requester_id], `Đề xuất "${rows[0].title}" đã bị quản trị xóa.\nLý do: ${reason}`)
+      notifyAction([rows[0].requester_id], `Đề xuất "${rows[0].title}" đã bị quản trị xóa.\nLý do: ${reason}`, { link: approvalLink('my') })
     }
     res.json({ success: true })
   } catch (err) {

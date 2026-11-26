@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { notifyAction, notifyInfo, contractLabel, pmUserIds } from './notify.js'
 import { bumpLive } from './eventBus.js'
 import { invalidateDashboardsForContractTask } from './cacheKeys.js'
+import { contractTaskLink } from './notifyLinks.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Đăng 1 mục vào DÒNG THỜI GIAN của công việc hợp đồng + các việc kèm theo (đánh dấu tác
@@ -66,8 +67,8 @@ export async function announceTaskEntry({
     const label = await contractLabel(contractId)
     const msg = `${authorName || 'Ai đó'} · ${TYPE_LABEL[type] || 'Trao đổi'} ở công việc:\n${title} (HĐ ${label})\n${content}`
     // Báo cáo/chỉ đạo/quyết định cần nắm & xử lý → notifyAction; trao đổi → notifyInfo.
-    if (type === 'discussion') notifyInfo(related, msg)
-    else notifyAction(related, msg)
+    if (type === 'discussion') notifyInfo(related, msg, { link: contractTaskLink(contractId, taskId) })
+    else notifyAction(related, msg, { link: contractTaskLink(contractId, taskId) })
   } catch (e) {
     console.error('announceTaskEntry:', e)
   }

@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { invalidateContractIns } from './contractInController.js'
 import { canManageContractInTargets } from '../middleware/contractAccess.js'
 import { notifyInfo, pmUserIds, userFullName } from '../services/notify.js'
+import { contractInLink } from '../services/notifyLinks.js'
 
 // Quản lý tập HĐ bán mà 1 HĐ nhập "nhập cho" (contract_in_target). Tối thiểu 1 (HĐ bán home
 // nơi tạo HĐ nhập — luôn có mặt, không xóa được). Thêm/bớt để mở rộng danh sách target ở
@@ -91,7 +92,7 @@ async function notifyTargetPMs(contractInId, contractOutId, actorId, added) {
     const supplier = r.supplier_name ? ` (NCC: ${r.supplier_name})` : ''
     notifyInfo(pms, added
       ? `${who} đã gắn hợp đồng nhập ${inLabel}${supplier} cung cấp hàng cho hợp đồng bán ${outLabel} của bạn.`
-      : `${who} đã bỏ gắn hợp đồng nhập ${inLabel}${supplier} khỏi hợp đồng bán ${outLabel} của bạn.`)
+      : `${who} đã bỏ gắn hợp đồng nhập ${inLabel}${supplier} khỏi hợp đồng bán ${outLabel} của bạn.`, { link: contractInLink(contractOutId, contractInId) })
   } catch (err) {
     console.error('notifyTargetPMs:', err)
   }

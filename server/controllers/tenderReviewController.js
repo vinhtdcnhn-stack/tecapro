@@ -2,6 +2,7 @@ import fs from 'fs'
 import { pool } from '../db.js'
 import { notifyAction } from '../services/notify.js'
 import { logActivity } from './tenderController.js'
+import { tenderLink } from '../services/notifyLinks.js'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Review & Versioning (GĐ3). Người làm thầu trình hồ sơ qua các phiên bản; Trưởng
@@ -72,7 +73,7 @@ export async function submitVersion(req, res) {
     const { rows: t } = await pool.query('SELECT package_name FROM tender WHERE id = $1', [tenderId])
     const headIds = heads.map(h => Number(h.user_id)).filter(id => id !== req.user.id)
     if (headIds.length) {
-      notifyAction(headIds, `Hồ sơ gói thầu "${t[0]?.package_name || `#${tenderId}`}" (v${versionNo}) chờ bạn review`)
+      notifyAction(headIds, `Hồ sơ gói thầu "${t[0]?.package_name || `#${tenderId}`}" (v${versionNo}) chờ bạn review`, { link: tenderLink(tenderId, 'review') })
     }
     res.status(201).json({ success: true, id: rows[0].id, version_no: versionNo })
   } catch (err) {
@@ -117,9 +118,9 @@ export async function decideReview(req, res) {
     // Báo người làm thầu kết quả review.
     if (bid_maker_id && Number(bid_maker_id) !== req.user.id) {
       if (conclusion === 'pass') {
-        notifyAction([bid_maker_id], `Hồ sơ "${package_name}" (v${version_no}) đã ĐẠT — sẵn sàng in/ký`)
+        notifyAction([bid_maker_id], `Hồ sơ "${package_name}" (v${version_no}) đã ĐẠT — sẵn sàng in/ký`, { link: tenderLink(tender_id, 'review') })
       } else {
-        notifyAction([bid_maker_id], `Hồ sơ "${package_name}" (v${version_no}) bị trả lại (Chưa đạt): ${comment}`)
+        notifyAction([bid_maker_id], `Hồ sơ "${package_name}" (v${version_no}) bị trả lại (Chưa đạt): ${comment}`, { link: tenderLink(tender_id, 'review') })
       }
     }
     res.json({ success: true })

@@ -8,6 +8,7 @@ import {
 import {
   COMPLETED, canToggleCompletion, touchesCompletion, COMPLETION_DENIED_MSG,
 } from '../auth/completionAuthority.js'
+import { contractLink } from '../services/notifyLinks.js'
 
 // Ghi HĐ bán: kiểm tra trùng số, tạo, sửa, và đổi trạng thái "Hoàn thành" (khóa HĐ).
 // Tách từ contractController.js (phần đọc) để giữ mỗi file dưới 500 dòng.
@@ -34,9 +35,9 @@ async function notifyNewMembers(contractId, members, actorId) {
     if (!m.user_id || m.user_id === actorId) continue
     const roleVN = MEMBER_ROLE_VN[m.member_role] || m.member_role
     if (m.member_role === 'PM') {
-      notifyAction([m.user_id], `Bạn được phân công làm ${m.is_primary ? 'PM chủ trì' : 'PM'} hợp đồng ${label}`)
+      notifyAction([m.user_id], `Bạn được phân công làm ${m.is_primary ? 'PM chủ trì' : 'PM'} hợp đồng ${label}`, { link: contractLink(contractId) })
     } else {
-      notifyInfo([m.user_id], `Bạn được thêm vào hợp đồng ${label} với vai trò: ${roleVN}`)
+      notifyInfo([m.user_id], `Bạn được thêm vào hợp đồng ${label} với vai trò: ${roleVN}`, { link: contractLink(contractId) })
     }
   }
 }
@@ -429,7 +430,7 @@ async function notifyCompletionChange(contractId, target, actorId) {
     const label = await contractLabel(contractId)
     notifyInfo(ids, target === COMPLETED
       ? `Hợp đồng ${label} đã chuyển sang HOÀN THÀNH — mọi nội dung (trừ bảo hành) đã bị khóa.`
-      : `Hợp đồng ${label} đã được mở lại "Đang thực hiện" — có thể chỉnh sửa trở lại.`)
+      : `Hợp đồng ${label} đã được mở lại "Đang thực hiện" — có thể chỉnh sửa trở lại.`, { link: contractLink(contractId) })
   } catch (err) {
     console.error('notifyCompletionChange:', err)
   }

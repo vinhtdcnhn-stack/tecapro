@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { notifyAction, notifyInfo, contractLabel } from './notify.js'
+import { contractTaskLink } from './notifyLinks.js'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Tự động chuyển công việc "Chờ xử lý" → "Đang thực hiện" khi đã tới lúc làm:
@@ -106,10 +107,10 @@ export async function activateReadyTasks(skipNotifyIds = []) {
     const assignee = Number(r.assigned_to) || null
     const creator  = Number(r.created_by) || null
     if (assignee) {
-      notifyAction([assignee], `Công việc "${r.title}" (HĐ ${label}) đã đến lúc thực hiện — chuyển sang "Đang thực hiện".`)
+      notifyAction([assignee], `Công việc "${r.title}" (HĐ ${label}) đã đến lúc thực hiện — chuyển sang "Đang thực hiện".`, { link: contractTaskLink(r.contract_out_id, r.id) })
     }
     if (creator && creator !== assignee) {
-      notifyInfo([creator], `Công việc "${r.title}" (HĐ ${label}) đã tự chuyển sang "Đang thực hiện".`)
+      notifyInfo([creator], `Công việc "${r.title}" (HĐ ${label}) đã tự chuyển sang "Đang thực hiện".`, { link: contractTaskLink(r.contract_out_id, r.id) })
     }
   }
   return rows

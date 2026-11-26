@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { notifyAction, notifyInfo, contractLabel, fmtDate } from '../services/notify.js'
+import { contractLink, contractTaskLink } from '../services/notifyLinks.js'
 import { activateReadyTasks } from '../services/taskAutoStart.js'
 import { cascadeCompletion, notifyCascade } from '../services/taskCascade.js'
 import { BASE_SELECT } from './taskSelect.js'
@@ -165,7 +166,7 @@ export async function createTask(req, res) {
     if (assignee && assignee !== req.user?.id) {
       const label = await contractLabel(contractId)
       const han = due_date ? `\nHạn: ${fmtDate(due_date)}` : ''
-      notifyAction([assignee], `Bạn được giao công việc mới: "${title.trim()}" — HĐ ${label}${han}`)
+      notifyAction([assignee], `Bạn được giao công việc mới: "${title.trim()}" — HĐ ${label}${han}`, { link: contractTaskLink(contractId, id) })
     }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})
@@ -306,7 +307,7 @@ export async function updateTask(req, res) {
       // Đổi người phụ trách → báo người mới (việc cần xử lý 🔔). Không báo nếu tự nhận.
       if (newAssignee && newAssignee !== oldAssignee && newAssignee !== actor) {
         const han = due_date ? `\nHạn: ${fmtDate(due_date)}` : ''
-        notifyAction([newAssignee], `Bạn được giao công việc: "${title.trim()}" — HĐ ${label}${han}`)
+        notifyAction([newAssignee], `Bạn được giao công việc: "${title.trim()}" — HĐ ${label}${han}`, { link: contractTaskLink(old.contract_out_id, id) })
       }
 
       // Đổi trạng thái → báo người tạo việc. Nếu đang CHỜ XÁC NHẬN thì đây là việc cần họ
@@ -314,9 +315,9 @@ export async function updateTask(req, res) {
       const creator = Number(old.created_by) || null
       if (newStatus !== old.status && creator && creator !== actor) {
         if (pendingApproval) {
-          notifyAction([creator], `Công việc "${title.trim()}" (HĐ ${label}) đã được báo HOÀN THÀNH — cần bạn xác nhận.`)
+          notifyAction([creator], `Công việc "${title.trim()}" (HĐ ${label}) đã được báo HOÀN THÀNH — cần bạn xác nhận.`, { link: contractTaskLink(old.contract_out_id, id) })
         } else {
-          notifyInfo([creator], `Công việc "${title.trim()}" (HĐ ${label}) đã chuyển sang trạng thái: ${newStatus}`)
+          notifyInfo([creator], `Công việc "${title.trim()}" (HĐ ${label}) đã chuyển sang trạng thái: ${newStatus}`, { link: contractTaskLink(old.contract_out_id, id) })
         }
       }
     }
@@ -449,9 +450,9 @@ export async function transferTask(req, res) {
     // Báo người được giao mới (việc cần xử lý 🔔). Không tự báo khi tự nhận.
     if (toUser !== req.user?.id) {
       const label = await contractLabel(old.contract_out_id)
-      notifyAction([toUser], `Bạn được chuyển công việc: "${old.title}" — HĐ ${label}`)
+      notifyAction([toUser], `Bạn được chuyển công việc: "${old.title}" — HĐ ${label}`, { link: contractTaskLink(old.contract_out_id, id) })
       if (addedTech) {
-        notifyInfo([toUser], `Bạn được thêm vào hợp đồng ${label} với vai trò: ${MEMBER_ROLE_VN.Technical}`)
+        notifyInfo([toUser], `Bạn được thêm vào hợp đồng ${label} với vai trò: ${MEMBER_ROLE_VN.Technical}`, { link: contractLink(old.contract_out_id) })
       }
     }
   } catch (err) {

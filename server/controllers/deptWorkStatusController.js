@@ -5,6 +5,7 @@ import { postDeptWorkEntry } from '../services/deptWorkEntryPost.js'
 import { userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
 import { BASE_SELECT } from './deptWorkSelect.js'
 import { invalidateDashboardsForDeptWorkTask } from '../services/cacheKeys.js'
+import { deptTaskLink } from '../services/notifyLinks.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TRẠNG THÁI + XÁC NHẬN HOÀN THÀNH của việc phòng — cùng luật với công việc hợp đồng
@@ -89,13 +90,13 @@ export async function updateTaskStatus(req, res) {
         .filter(uid => uid && uid !== Number(req.user.id))
       if (to.length) {
         notifyAction(to, `${actor} báo ĐÃ HOÀN THÀNH công việc:\n${task.title}\n`
-          + 'Vào Bảng công việc để XÁC NHẬN hoàn thành, hoặc trả lại kèm lý do nếu chưa đạt.')
+          + 'Vào Bảng công việc để XÁC NHẬN hoàn thành, hoặc trả lại kèm lý do nếu chưa đạt.', { link: deptTaskLink(id) })
       }
     } else {
       const to = [...new Set([...await assigneeIds(id), Number(task.created_by)])]
         .filter(uid => uid && uid !== Number(req.user.id))
       if (to.length) {
-        notifyInfo(to, `${actor} đổi trạng thái công việc:\n${task.title}\n${task.status} → ${status}`)
+        notifyInfo(to, `${actor} đổi trạng thái công việc:\n${task.title}\n${task.status} → ${status}`, { link: deptTaskLink(id) })
       }
     }
   } catch (err) {
@@ -133,7 +134,7 @@ export async function confirmCompletion(req, res) {
     const doers = await doerIds(id, rel.task, req.user.id)
     if (doers.length) {
       const actor = await userName(req.user.id)
-      notifyInfo(doers, `✅ ${actor} đã XÁC NHẬN HOÀN THÀNH công việc của bạn:\n${rel.task.title}`)
+      notifyInfo(doers, `✅ ${actor} đã XÁC NHẬN HOÀN THÀNH công việc của bạn:\n${rel.task.title}`, { link: deptTaskLink(id) })
     }
 
     postDeptWorkEntry({
@@ -180,7 +181,7 @@ export async function rejectCompletion(req, res) {
     if (doers.length) {
       const actor = await userName(req.user.id)
       notifyAction(doers, `❌ ${actor} đánh giá CHƯA ĐẠT công việc của bạn:\n${rel.task.title}\n`
-        + `Lý do: ${reason}\nViệc đã quay lại "Đang thực hiện" — vui lòng xử lý rồi báo hoàn thành lại.`)
+        + `Lý do: ${reason}\nViệc đã quay lại "Đang thực hiện" — vui lòng xử lý rồi báo hoàn thành lại.`, { link: deptTaskLink(id) })
     }
 
     postDeptWorkEntry({

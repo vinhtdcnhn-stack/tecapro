@@ -1,5 +1,4 @@
 import { pool } from '../db.js'
-import { sendTelegramToMany } from './telegram.js'
 import { DEPT_KT_CO_DIEN, MANAGER_POSITION_IDS } from '../middleware/deptWorkAccess.js'
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -8,23 +7,16 @@ import { DEPT_KT_CO_DIEN, MANAGER_POSITION_IDS } from '../middleware/deptWorkAcc
 // chung; file này chỉ giữ phần riêng của phòng (gửi cho trưởng/phó phòng + tra tên).
 // ──────────────────────────────────────────────────────────────────────────────
 
-export { notifyUsers } from './notify.js'
+import { notifyUsers } from './notify.js'
+export { notifyUsers }
 
 // Gửi tới toàn bộ trưởng/phó phòng KT Cơ điện (dùng cho escalation / báo vấn đề).
 // Trưởng/phó xác định theo chức danh (Trưởng/Phó ban), không còn theo dept_work_member.
-export async function notifyHeads(text) {
+export async function notifyHeads(text, opts = {}) {
   try {
-    const { rows } = await pool.query(
-      `SELECT DISTINCT u.telegram_chat_id
-         FROM app_user u
-         JOIN app_user_position ap ON ap.user_id = u.id
-        WHERE u.department_id = $1
-          AND ap.position_id = ANY($2::int[])
-          AND u.telegram_chat_id IS NOT NULL`,
-      [DEPT_KT_CO_DIEN, MANAGER_POSITION_IDS],
-    )
-    // Gửi lần lượt từng trưởng/phó phòng cách nhau 3s (không gửi đồng loạt).
-    await sendTelegramToMany(rows.map(r => r.telegram_chat_id), text)
+    const ids = await headIds()
+    // Qua notifyUsers để vừa gửi Telegram (lần lượt cách 3s) vừa đẩy push tới app mobile.
+    await notifyUsers(ids, text, opts)
   } catch (err) {
     console.error('deptWork notifyHeads:', err)
   }

@@ -3,6 +3,7 @@ import { notifyAction, notifyInfo } from './notify.js'
 import { userName, assigneeIds, headIds } from './deptWorkNotify.js'
 import { bumpLive } from './eventBus.js'
 import { invalidateDashboardsForDeptWorkTask } from './cacheKeys.js'
+import { deptTaskLink } from './notifyLinks.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Đăng 1 mục vào DÒNG THỜI GIAN của việc phòng (dept_work_entry) + hậu kỳ (đánh thức
@@ -41,8 +42,8 @@ export async function postDeptWorkEntry({ taskId, type, content, authorId, skipU
     if (related.length) {
       const actor = await userName(authorId)
       const msg = `${actor} · ${TYPE_LABEL[type] || 'Trao đổi'} ở công việc:\n${title}\n${content}`
-      if (type === 'discussion') notifyInfo(related, msg)
-      else notifyAction(related, msg)
+      if (type === 'discussion') notifyInfo(related, msg, { link: deptTaskLink(taskId) })
+      else notifyAction(related, msg, { link: deptTaskLink(taskId) })
     }
   } catch (e) {
     console.error('postDeptWorkEntry announce:', e)

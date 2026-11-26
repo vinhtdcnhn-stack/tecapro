@@ -92,6 +92,26 @@ route/tab (URL path + `?tab=`/`?inTab=`, home-dashboard key, `accounting_tab` in
 localStorage) to a guide page id, so the panel opens scrolled to the current screen's
 guide. When adding a page/tab or changing a route, update that map too.
 
+## Mobile App (Flutter) Sync Rule
+
+A Flutter app for Android/iOS lives (or will live) in `mobile/` and calls the same REST
+API. It must reach **full parity with the web except Excel import/export**. Progress is
+tracked in `docs/mobile-parity.md` (screens + every endpoint).
+
+- **Whenever a change adds/renames/removes an endpoint or a user-facing screen/tab**, update
+  `docs/mobile-parity.md` in the same task (new ☐ row, or note the app screen needing change).
+- Keep API changes **backward compatible** — installed apps lag behind. If a breaking change
+  is unavoidable, bump `MOBILE_MIN_VERSION` (returned by `/api/health` as `minMobileVersion`).
+- Auth for the app: login with `{ client: 'mobile' }` returns `token` in the body (no cookie);
+  the app sends `Authorization: Bearer <token>`, already accepted by `requireAuth`.
+- **Push notifications:** every `notifyUsers/notifyAction/notifyInfo/notifyHeads` call also
+  pushes to the recipients' devices (`server/services/push.js`, FCM HTTP v1, enabled by
+  `FCM_SERVICE_ACCOUNT_FILE`; table `device_token`). **Every notify call must pass `opts.link`**
+  built with `server/services/notifyLinks.js` (`contractTaskLink`, `contractLink`, `contractInLink`,
+  `deptTaskLink`, `tenderLink`, `tenderItemLink`, `approvalLink`) so tapping the notification opens
+  that screen; paths mirror the web routes.
+- iOS build/APNs/testing is deferred to the final phase; Dart code must still be cross-platform.
+
 ## File Size Rule
 
 **Any file that exceeds 500 lines must be split.** When writing or editing code causes a file to cross this threshold, proactively break it up before finishing the task. Splitting strategies:

@@ -123,7 +123,7 @@ export async function createFeedback(req, res) {
     const fb = rows[0]
     // Báo Telegram cho admin (cần xem) + cảm ơn người gửi (nắm thông tin). Fire-and-forget.
     notifyAdminsNewFeedback(req.user.id, content)
-    notifyInfo([req.user.id], `Cảm ơn bạn đã gửi góp ý cải thiện phần mềm! 🙏\nGóp ý của bạn đã được ghi nhận, bộ phận quản trị sẽ xem xét sớm.\nNội dung: ${snippet(content)}`)
+    notifyInfo([req.user.id], `Cảm ơn bạn đã gửi góp ý cải thiện phần mềm! 🙏\nGóp ý của bạn đã được ghi nhận, bộ phận quản trị sẽ xem xét sớm.\nNội dung: ${snippet(content)}`, { link: '/quantri/feedback' })
     res.status(201).json({ ...fb, images: [] })
   } catch (err) {
     console.error('createFeedback:', err)
@@ -194,10 +194,10 @@ export async function updateFeedback(req, res) {
     const noteVal = req.body?.admin_note
     const noteChanged = noteVal !== undefined && String(noteVal || '') !== String(old.admin_note || '')
     if (statusChanged) {
-      notifyInfo([old.user_id], `Góp ý của bạn đã được cập nhật trạng thái: ${STATUS_LABELS[fb.status] || fb.status}.\nNội dung: ${snippet(fb.content)}`)
+      notifyInfo([old.user_id], `Góp ý của bạn đã được cập nhật trạng thái: ${STATUS_LABELS[fb.status] || fb.status}.\nNội dung: ${snippet(fb.content)}`, { link: '/quantri/feedback' })
     }
     if (noteChanged && String(noteVal || '').trim()) {
-      notifyInfo([old.user_id], `Bạn nhận được phản hồi cho góp ý của mình:\n${snippet(noteVal, 400)}\n(Góp ý: ${snippet(fb.content)})`)
+      notifyInfo([old.user_id], `Bạn nhận được phản hồi cho góp ý của mình:\n${snippet(noteVal, 400)}\n(Góp ý: ${snippet(fb.content)})`, { link: '/quantri/feedback' })
     }
 
     res.json(fb)
@@ -238,7 +238,7 @@ async function notifyAdminsNewFeedback(authorId, content) {
     const { rows: a } = await pool.query('SELECT full_name, email FROM app_user WHERE id = $1', [authorId])
     const who = a[0]?.full_name || a[0]?.email || `#${authorId}`
     const snippet = content.length > 300 ? content.slice(0, 300) + '…' : content
-    notifyAction(adminIds, `Góp ý cải thiện phần mềm mới từ ${who}:\n${snippet}`)
+    notifyAction(adminIds, `Góp ý cải thiện phần mềm mới từ ${who}:\n${snippet}`, { link: '/quantri/feedback' })
   } catch (err) {
     console.error('notifyAdminsNewFeedback:', err)
   }

@@ -5,6 +5,7 @@ import { cascadeCompletion, notifyCascade } from '../services/taskCascade.js'
 import { postTaskEntry } from '../services/taskEntryPost.js'
 import { BASE_SELECT } from './taskSelect.js'
 import { invalidateDashboardsForContractTask } from '../services/cacheKeys.js'
+import { contractTaskLink } from '../services/notifyLinks.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TRẠNG THÁI + XÁC NHẬN HOÀN THÀNH của công việc hợp đồng.
@@ -109,13 +110,13 @@ export async function changeTaskStatus(req, res) {
       if (to.length) {
         const who = await userFullName(req.user.id)
         notifyAction(to, `${who} báo ĐÃ HOÀN THÀNH công việc:\n"${task.title}" (HĐ ${label})\n`
-          + 'Vào tab Công việc triển khai để XÁC NHẬN hoàn thành, hoặc trả lại kèm lý do nếu chưa đạt.')
+          + 'Vào tab Công việc triển khai để XÁC NHẬN hoàn thành, hoặc trả lại kèm lý do nếu chưa đạt.', { link: contractTaskLink(task.contract_out_id, id) })
       }
     } else if (status !== task.status) {
       const to = [...new Set([Number(task.created_by), Number(task.assigned_to)])]
         .filter(uid => uid && uid !== Number(req.user.id))
       if (to.length) {
-        notifyInfo(to, `Công việc "${task.title}" (HĐ ${label}) đã chuyển sang trạng thái: ${status}`)
+        notifyInfo(to, `Công việc "${task.title}" (HĐ ${label}) đã chuyển sang trạng thái: ${status}`, { link: contractTaskLink(task.contract_out_id, id) })
       }
     }
   } catch (err) {
@@ -154,7 +155,7 @@ export async function confirmCompletion(req, res) {
     if (doers.length) {
       const label = await contractLabel(task.contract_out_id)
       const who = await userFullName(req.user.id)
-      notifyInfo(doers, `✅ ${who} đã XÁC NHẬN HOÀN THÀNH công việc của bạn:\n"${task.title}" (HĐ ${label})`)
+      notifyInfo(doers, `✅ ${who} đã XÁC NHẬN HOÀN THÀNH công việc của bạn:\n"${task.title}" (HĐ ${label})`, { link: contractTaskLink(task.contract_out_id, id) })
     }
 
     // Ghi 1 mục "Quyết định" vào dòng thời gian để lưu vết ai đã duyệt (kèm báo Telegram
@@ -207,7 +208,7 @@ export async function rejectCompletion(req, res) {
       const label = await contractLabel(task.contract_out_id)
       const who = await userFullName(req.user.id)
       notifyAction(doers, `❌ ${who} đánh giá CHƯA ĐẠT công việc của bạn:\n"${task.title}" (HĐ ${label})\n`
-        + `Lý do: ${reason}\nViệc đã quay lại "Đang thực hiện" — vui lòng xử lý rồi báo hoàn thành lại.`)
+        + `Lý do: ${reason}\nViệc đã quay lại "Đang thực hiện" — vui lòng xử lý rồi báo hoàn thành lại.`, { link: contractTaskLink(task.contract_out_id, id) })
     }
 
     // Lý do vào dòng thời gian (mục "Quyết định") để lưu vết; người thực hiện đã nhận tin

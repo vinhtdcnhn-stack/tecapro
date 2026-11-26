@@ -4,6 +4,7 @@
 import { pool } from '../db.js'
 import { notifyAction, notifyInfo } from '../services/notify.js'
 import { bumpLive } from '../services/eventBus.js'
+import { approvalLink } from '../services/notifyLinks.js'
 
 // SELECT dùng chung cho danh sách đơn (join loại đơn + người gửi).
 const LIST_SELECT = `
@@ -390,16 +391,16 @@ export async function submitRequest(req, res) {
 
     if (autoApproved) {
       // Không còn ai phải duyệt → báo người gửi + follower là đơn đã xong.
-      notifyInfo([req.user.id], `Đơn của bạn đã được duyệt xong: ${reqRow.title}`)
-      if (followerIds.length) notifyInfo(followerIds, `Đề xuất bạn theo dõi đã được duyệt xong: ${reqRow.title}`)
+      notifyInfo([req.user.id], `Đơn của bạn đã được duyệt xong: ${reqRow.title}`, { link: approvalLink('my', id) })
+      if (followerIds.length) notifyInfo(followerIds, `Đề xuất bạn theo dõi đã được duyệt xong: ${reqRow.title}`, { link: approvalLink('following', id) })
     } else {
       // Thông báo người duyệt bước đầu (fire-and-forget, sau commit).
       if (firstStepApprovers.length) {
-        notifyAction(firstStepApprovers, `Bạn có đơn cần duyệt: ${reqRow.title}`)
+        notifyAction(firstStepApprovers, `Bạn có đơn cần duyệt: ${reqRow.title}`, { link: approvalLink('inbox', id) })
       }
       // Báo người theo dõi có đơn mới (chỉ để nắm thông tin).
       if (followerIds.length) {
-        notifyInfo(followerIds, `Có đề xuất mới bạn đang theo dõi: ${reqRow.title}`)
+        notifyInfo(followerIds, `Có đề xuất mới bạn đang theo dõi: ${reqRow.title}`, { link: approvalLink('following', id) })
       }
     }
     res.json({ success: true, status: autoApproved ? 'approved' : 'pending' })

@@ -40,6 +40,7 @@ export async function checkImportSerials(req, res) {
 export {
   getEquipment, createEquipment, updateEquipment, deleteEquipment,
 } from './equipmentController.js'
+import { contractLink } from '../services/notifyLinks.js'
 
 // ═══════════════════════════════════════════════════════════════
 // SERIALS
@@ -303,7 +304,7 @@ export async function createCase(req, res) {
     const pms = (await pmUserIds(contractId)).filter(uid => uid !== req.user?.id)
     if (pms.length) {
       const label = await contractLabel(contractId)
-      notifyAction(pms, `Có case bảo hành mới cần xử lý ở HĐ ${label}: "${title.trim()}"`)
+      notifyAction(pms, `Có case bảo hành mới cần xử lý ở HĐ ${label}: "${title.trim()}"`, { link: contractLink(contractId, 'contract-warranty') })
     }
   } catch (err) {
     console.error('createCase:', err)

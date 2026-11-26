@@ -36,6 +36,7 @@ import cacheHintRoutes from './cacheHintRoutes.js'
 import { cacheHint } from '../middleware/cacheHint.js'
 import { trackInflight } from '../services/cacheWarmer.js'
 import { listTelegramLogs } from '../controllers/telegramLogController.js'
+import { registerDevice, unregisterDevice } from '../controllers/deviceController.js'
 import {
   listFeedback, createFeedback, updateFeedback, deleteFeedback,
   addFeedbackImage, uploadFeedbackImage,
@@ -67,6 +68,10 @@ router.use(cacheHint)
 
 // Thông tin người dùng hiện tại (danh tính lấy từ cookie phiên)
 router.get('/auth/me', authController.getCurrentUser)
+
+// Thiết bị app mobile (token push FCM) — đăng ký sau khi đăng nhập, xóa khi đăng xuất.
+router.post('/devices', registerDevice)
+router.delete('/devices', unregisterDevice)
 
 // User routes
 router.get('/users', authController.getAllUsers)

@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { sendTelegramToMany } from './telegram.js'
+import { pushToUsers } from './push.js'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Dịch vụ thông báo Telegram dùng chung cho toàn app.
@@ -8,7 +9,11 @@ import { sendTelegramToMany } from './telegram.js'
 //   • notifyAction → sự kiện CẦN người nhận xử lý  → in đậm + chuông 🔔
 //   • notifyInfo   → chỉ để nắm bắt thông tin       → chữ thường
 //
-// Người chưa đăng ký telegram_chat_id sẽ KHÔNG nhận thông báo (bị lọc ở SQL).
+// Người chưa đăng ký telegram_chat_id sẽ KHÔNG nhận Telegram (bị lọc ở SQL).
+// Song song đó MỌI thông báo cũng được đẩy (push) tới app mobile của người nhận qua
+// services/push.js (bỏ qua nếu chưa cấu hình FCM hoặc người đó chưa đăng ký thiết bị).
+// Tham số tùy chọn opts.link (vd '/qlda/123?tab=tasks') → bấm thông báo trên điện thoại
+// mở đúng màn hình; thiếu link thì app mở trang chủ. Nên truyền link ở code mới.
 // Mọi hàm fire-and-forget: gọi KHÔNG cần await trong controller, tự nuốt lỗi để
 // không ảnh hưởng luồng nghiệp vụ.
 //
@@ -39,7 +44,12 @@ export async function chatIdsForUsers(userIds) {
 // Gửi text THÔ (đã tự lo HTML) tới danh sách user. Dùng cho thông điệp đã có sẵn
 // định dạng riêng (vd module công việc phòng). Code mới nên dùng notifyAction/Info.
 // Phát cho từng người LẦN LƯỢT cách nhau 3s (không gửi đồng loạt) qua sendTelegramToMany.
-export async function notifyUsers(userIds, text) {
+// opts: { link?, action? } — action mặc định suy từ chuông 🔔 ở đầu (actionText).
+export async function notifyUsers(userIds, text, opts = {}) {
+  pushToUsers(userIds, text, {
+    ...opts,
+    action: opts.action ?? String(text ?? '').startsWith('🔔'),
+  })
   try {
     await sendTelegramToMany(await chatIdsForUsers(userIds), text)
   } catch (err) {
@@ -54,13 +64,13 @@ export function actionText(text) {
 }
 
 // Sự kiện cần người nhận xử lý: in đậm toàn dòng + chuông.
-export function notifyAction(userIds, text) {
-  return notifyUsers(userIds, actionText(text))
+export function notifyAction(userIds, text, opts = {}) {
+  return notifyUsers(userIds, actionText(text), { ...opts, action: true })
 }
 
 // Sự kiện chỉ để nắm thông tin: chữ thường.
-export function notifyInfo(userIds, text) {
-  return notifyUsers(userIds, esc(text))
+export function notifyInfo(userIds, text, opts = {}) {
+  return notifyUsers(userIds, esc(text), { ...opts, action: false })
 }
 
 // ── Helper tra cứu ngữ cảnh ───────────────────────────────────────────────────

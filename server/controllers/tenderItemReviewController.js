@@ -6,6 +6,7 @@ import { notifyAction, notifyInfo } from '../services/notify.js'
 import { logActivity } from './tenderController.js'
 import { cacheWrap } from '../cache.js'
 import { tenderKey, tenderTabNotModified, invalidateTender } from '../services/cacheKeys.js'
+import { tenderLink, tenderItemLink } from '../services/notifyLinks.js'
 
 const REVIEW_TTL = 3 * 60 // 3'
 
@@ -181,7 +182,7 @@ export async function submitItemReview(req, res) {
     const headIds = heads.map(h => Number(h.user_id)).filter(id => id !== req.user.id)
     if (headIds.length) {
       const label = await tenderLabel(it.tender_id)
-      notifyAction(headIds, `Đầu việc "${it.title}" — Gói thầu ${label} chờ bạn review`)
+      notifyAction(headIds, `Đầu việc "${it.title}" — Gói thầu ${label} chờ bạn review`, { link: tenderLink(it.tender_id, 'review') })
     }
     res.json({ success: true })
   } catch (err) {
@@ -229,9 +230,9 @@ export async function decideItemReview(req, res) {
       .map(Number).filter(id => id && id !== req.user.id))]
     if (targets.length) {
       if (conclusion === 'pass') {
-        notifyInfo(targets, `Đầu việc "${it.title}" đã được duyệt ĐẠT.`)
+        notifyInfo(targets, `Đầu việc "${it.title}" đã được duyệt ĐẠT.`, { link: tenderItemLink(itemId) })
       } else {
-        notifyAction(targets, `🔁 Đầu việc "${it.title}" bị TRẢ LẠI: ${comment}`)
+        notifyAction(targets, `🔁 Đầu việc "${it.title}" bị TRẢ LẠI: ${comment}`, { link: tenderItemLink(itemId) })
       }
     }
     res.json({ success: true })
@@ -272,7 +273,7 @@ export async function reopenItemReview(req, res) {
     const targets = [...new Set([it.bid_maker_id, it.review_submitted_by]
       .map(Number).filter(id => id && id !== req.user.id))]
     if (targets.length) {
-      notifyAction(targets, `↩ Trưởng ban THU HỒI kết luận duyệt đầu việc "${it.title}" để xem xét lại${comment ? `: ${comment}` : ''}`)
+      notifyAction(targets, `↩ Trưởng ban THU HỒI kết luận duyệt đầu việc "${it.title}" để xem xét lại${comment ? `: ${comment}` : ''}`, { link: tenderItemLink(itemId) })
     }
     res.json({ success: true })
   } catch (err) {

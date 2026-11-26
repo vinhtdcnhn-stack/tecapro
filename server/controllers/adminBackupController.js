@@ -176,7 +176,7 @@ async function notifyAdminsRestored(actorId) {
       const { rows: a } = await pool.query('SELECT full_name, email FROM app_user WHERE id = $1', [actorId])
       who = a[0]?.full_name || a[0]?.email || who
     }
-    notifyAction(ids, `⚠️ Hệ thống vừa được KHÔI PHỤC từ bản backup bởi ${who}. Toàn bộ dữ liệu đã được nạp lại từ bản sao lưu.`)
+    notifyAction(ids, `⚠️ Hệ thống vừa được KHÔI PHỤC từ bản backup bởi ${who}. Toàn bộ dữ liệu đã được nạp lại từ bản sao lưu.`, { link: '/quantri/backup' })
   } catch (err) {
     console.error('notifyAdminsRestored:', err)
   }

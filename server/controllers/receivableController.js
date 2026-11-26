@@ -3,6 +3,7 @@ import { notifyInfo, pmUserIds, contractLabel, fmtDate } from '../services/notif
 import { cacheWrap } from '../cache.js'
 import { contractKey, contractTabNotModified, invalidateContract, invalidateContractMembers, invalidateReports } from '../services/cacheKeys.js'
 import { rejectIfStale } from '../utils/staleGuard.js'
+import { contractLink } from '../services/notifyLinks.js'
 
 const TAB_TTL = 30 * 60 // 30'
 
@@ -194,7 +195,7 @@ export async function createPayment(req, res) {
       const label = await contractLabel(contractId)
       const amt = (parseFloat(amount) || 0).toLocaleString('vi-VN')
       const ngay = payment_date ? ` ngày ${fmtDate(payment_date)}` : ''
-      notifyInfo(pms, `HĐ ${label} vừa ghi nhận thanh toán ${amt} ${currency}${ngay}.`)
+      notifyInfo(pms, `HĐ ${label} vừa ghi nhận thanh toán ${amt} ${currency}${ngay}.`, { link: contractLink(contractId, 'contract-debt') })
     }
   } catch (err) {
     console.error('createPayment:', err)

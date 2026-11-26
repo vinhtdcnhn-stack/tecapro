@@ -160,7 +160,7 @@ export async function createSerialOrder(req, res) {
           : ''
         const noi = `\nNhập serial tại: HĐ nhập ${hdIn} → tab "Quản lý Serial"`
           + ' (mở việc trong phần mềm để bấm thẳng đường dẫn).'
-        notifyAction([assignedTo], `Lệnh nhập serial: "${title}" — HĐ ${label}${han}${gc}${tech}${noi}`)
+        notifyAction([assignedTo], `Lệnh nhập serial: "${title}" — HĐ ${label}${han}${gc}${tech}${noi}`, { link: serialTabPath(contractOutId, contractInId) })
       }).catch(() => {})
     }
   } catch (err) {

@@ -154,6 +154,6 @@ async function notifyAdminsUploadsRestored(actorId) {
       const { rows: a } = await pool.query('SELECT full_name, email FROM app_user WHERE id = $1', [actorId])
       who = a[0]?.full_name || a[0]?.email || who
     }
-    notifyAction(ids, `⚠️ Thư mục tệp đính kèm (uploads) vừa được KHÔI PHỤC từ bản sao lưu bởi ${who}.`)
+    notifyAction(ids, `⚠️ Thư mục tệp đính kèm (uploads) vừa được KHÔI PHỤC từ bản sao lưu bởi ${who}.`, { link: '/quantri/backup' })
   } catch (err) { console.error('notifyAdminsUploadsRestored:', err) }
 }

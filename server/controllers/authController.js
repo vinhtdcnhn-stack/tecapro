@@ -5,7 +5,7 @@ import { AUTH_COOKIE, revokeToken } from '../auth/token.js'
 import { parseCookies } from '../middleware/auth.js'
 import { loginLimiter } from '../middleware/loginRateLimit.js'
 import { loadGlobalPermissions } from '../auth/permissions.js'
-import { DUMMY_HASH, setAuthCookie } from './authShared.js'
+import { DUMMY_HASH, setAuthCookie, issueMobileToken } from './authShared.js'
 import { getUserById } from './userController.js'
 
 // ==================== AUTH CONTROLLER ====================
@@ -72,7 +72,11 @@ export async function login(req, res) {
     )
   }
 
-  setAuthCookie(res, user)
+  // App mobile gửi { client: 'mobile' } → nhận token trong body (lưu Keychain/Keystore,
+  // gửi lại qua Authorization: Bearer). Web giữ cookie httpOnly như cũ, không lộ token cho JS.
+  const isMobile = req.body?.client === 'mobile'
+  const mobileToken = isMobile ? issueMobileToken(user) : null
+  if (!isMobile) setAuthCookie(res, user)
 
   const positions = user.positions || []
   const permissions = await loadGlobalPermissions(user.id, user.role)
@@ -90,6 +94,7 @@ export async function login(req, res) {
     telegram_chat_id: user.telegram_chat_id || null,
     has_projects:    user.has_projects,
     permissions,
+    ...(mobileToken ? { token: mobileToken } : {}),
   })
 }
 
@@ -97,6 +102,9 @@ export function logout(req, res) {
   // Thu hồi token phía server (denylist) ngoài việc xoá cookie, để token bị lộ không tái dùng được.
   const token = parseCookies(req)[AUTH_COOKIE]
   if (token) revokeToken(token)
+  // App mobile: token nằm ở header Bearer.
+  const h = req.headers.authorization
+  if (h && h.startsWith('Bearer ')) revokeToken(h.slice(7))
   res.clearCookie(AUTH_COOKIE, { path: '/' })
   res.json({ success: true })
 }
