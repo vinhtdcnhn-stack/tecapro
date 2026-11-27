@@ -12,6 +12,7 @@ import { CONTRACT_IN_GROUP } from './topics/contractIn'
 import { DEPTWORK_GROUP, TENDER_GROUP, APPROVALS_GROUP } from './topics/deptTenderApproval'
 import { ACCOUNTING_GROUP, WARRANTY_GROUP } from './topics/accountingWarranty'
 import { ADMIN_GROUP } from './topics/admin'
+import { MOBILE_APP_GROUP } from './topics/mobileApp'
 
 const CONTRACTS_GROUP = {
   id: 'contracts',
@@ -32,4 +33,5 @@ export const HELP_GROUPS = [
   ACCOUNTING_GROUP,
   WARRANTY_GROUP,
   ADMIN_GROUP,
+  MOBILE_APP_GROUP,
 ]

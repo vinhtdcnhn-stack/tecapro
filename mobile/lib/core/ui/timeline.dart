@@ -18,6 +18,9 @@ Color entryColor(String type) => switch (type) {
   _ => const Color(0xFF6B7280),
 };
 
+/// Id có thể về dạng số hoặc CHUỖI (cột bigint, vd việc phòng) — đọc được cả hai.
+int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+
 class TimelineFile {
   const TimelineFile({required this.id, required this.name, required this.path, this.mime});
   final int id;
@@ -26,12 +29,8 @@ class TimelineFile {
   final String? mime;
   bool get isImage => (mime ?? '').startsWith('image/') || RegExp(r'\.(png|jpe?g|gif|webp)$', caseSensitive: false).hasMatch(name);
 
-  factory TimelineFile.fromJson(Map<String, dynamic> j) => TimelineFile(
-    id: (j['id'] as num).toInt(),
-    name: '${j['file_name'] ?? 'tệp'}',
-    path: '${j['file_path'] ?? ''}',
-    mime: j['mime_type'] as String?,
-  );
+  factory TimelineFile.fromJson(Map<String, dynamic> j) =>
+      TimelineFile(id: _int(j['id']) ?? 0, name: '${j['file_name'] ?? 'tệp'}', path: '${j['file_path'] ?? ''}', mime: j['mime_type'] as String?);
 }
 
 /// Một mục dòng thời gian (khớp `{id, entry_type, content, author_id, author_name, created_at, images}`).
@@ -54,10 +53,10 @@ class TimelineEntry {
   final List<TimelineFile> files;
 
   factory TimelineEntry.fromJson(Map<String, dynamic> j) => TimelineEntry(
-    id: (j['id'] as num).toInt(),
+    id: _int(j['id']) ?? 0,
     type: '${j['entry_type'] ?? 'discussion'}',
     content: '${j['content'] ?? ''}',
-    authorId: (j['author_id'] as num?)?.toInt(),
+    authorId: _int(j['author_id']),
     authorName: '${j['author_name'] ?? ''}',
     createdAt: DateTime.tryParse('${j['created_at']}')?.toLocal() ?? DateTime.now(),
     files: [for (final f in (j['images'] ?? j['files'] ?? const []) as List) TimelineFile.fromJson(f as Map<String, dynamic>)],

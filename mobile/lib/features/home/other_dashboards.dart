@@ -8,30 +8,11 @@ import '../../core/data/common_providers.dart';
 import '../../core/format/formatters.dart';
 import '../../core/ui/async_view.dart';
 import '../../core/ui/copy_menu.dart';
+import '../accounting/acc_data.dart' show accReports;
+import '../tender/td_data.dart' show tendersProvider, tenderStatusColor;
 import 'widgets/stat_card.dart';
 
 typedef _Json = Map<String, dynamic>;
-
-List<_Json> _list(Object? v) => [for (final e in (v as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
-
-/// Danh sách gói thầu: `all` = mọi gói, `my` = gói mình phụ trách (dùng chung GĐ5).
-final tendersProvider = FutureProvider.family<List<_Json>, String>((ref, mode) async {
-  ref.watch(userIdProvider);
-  return _list(await ref.watch(apiProvider).get<List<dynamic>>(mode == 'my' ? '/tender/my' : '/tender', conditional: true));
-});
-
-/// Màu badge trạng thái gói thầu (khớp tenderUtils.js): (nền, chữ).
-(Color, Color) tenderStatusColor(String s) => switch (s) {
-  'Đã phân công' => (const Color(0xFFE0F2FE), const Color(0xFF0369A1)),
-  'Lập checklist' => (const Color(0xFFEDE9FE), const Color(0xFF6D28D9)),
-  'Đang thực hiện' => (const Color(0xFFFEF9C3), const Color(0xFFA16207)),
-  'Chờ review' => (const Color(0xFFFFEDD5), const Color(0xFFC2410C)),
-  'Đạt' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
-  'Chưa đạt' => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
-  'Sẵn sàng in/ký' => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
-  'Có kết quả' => (const Color(0xFFF3E8FF), const Color(0xFF7E22CE)),
-  _ => (const Color(0xFFF1F5F9), const Color(0xFF475569)),
-};
 
 /// "Kế hoạch đấu thầu" (TenderDashboard): 4 ô trạng thái + gói sắp đến hạn nộp + việc của tôi.
 class TenderDashboard extends ConsumerWidget {
@@ -139,17 +120,6 @@ final cashflowSummaryProvider = FutureProvider<_Json>((ref) {
   return ref.watch(apiProvider).get<_Json>('/reports/cashflow-summary', conditional: true);
 });
 
-/// Báo cáo kế toán (tab của bảng Kế toán bên web). Màn chi tiết làm ở GĐ6.
-const accountingReports = <(String, String, IconData)>[
-  ('invoice', 'Xuất hóa đơn', Icons.receipt_long),
-  ('overdue', 'Nợ quá hạn', Icons.warning_amber),
-  ('receivables', 'Công nợ phải thu', Icons.call_received),
-  ('payables', 'Công nợ phải trả', Icons.call_made),
-  ('progress', 'Tiến độ thu', Icons.timeline),
-  ('debt', 'Tổng hợp theo KH/HĐ', Icons.groups_outlined),
-  ('warranty', 'Tình trạng bảo hành', Icons.verified_user_outlined),
-];
-
 /// "Kế toán" (AccountingDashboard): tổng quan dòng tiền + lối vào từng báo cáo.
 /// 403 → nói rõ là thiếu quyền (không phải mất dữ liệu) như web.
 class AccountingDashboard extends ConsumerWidget {
@@ -214,7 +184,7 @@ class AccountingDashboard extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text('Báo cáo', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
-          for (final (key, label, icon) in accountingReports)
+          for (final (key, label, icon) in accReports)
             ListTile(leading: Icon(icon), title: Text(label), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/ke-toan/$key')),
         ],
       ),

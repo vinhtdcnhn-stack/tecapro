@@ -1,11 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/brand/brand.dart';
-import '../../core/config/server_config.dart';
+import '../settings/cert_section.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -49,7 +48,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final brand = ref.watch(brandProvider).value ?? Brand.fallback;
-    final server = ref.watch(serverConfigProvider) ?? '';
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -97,14 +95,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   onPressed: _busy ? null : _submit,
                   child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Đăng nhập'),
                 ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () async {
-                    await ref.read(serverConfigProvider.notifier).clear();
-                    if (context.mounted) context.go('/chon-may-chu');
-                  },
-                  child: Text('Máy chủ: ${server.replaceFirst(RegExp('^https?://'), '')} · Đổi'),
-                ),
+                // Máy chủ CNHN bật mTLS → phải nạp chứng chỉ TRƯỚC khi đăng nhập được.
+                const SizedBox(height: 24),
+                const CertSection(),
               ],
             ),
           ),

@@ -40,7 +40,8 @@ class CopyMenuAction {
 }
 
 /// URL tuyệt đối tới [path] trên server hiện tại (web và app dùng chung đường dẫn).
-String absLink(WidgetRef ref, String path) => '${ref.read(serverConfigProvider) ?? ''}$path';
+/// [path] đã tuyệt đối (http…) thì giữ nguyên — [showCopyMenu] gọi lại hàm này cho `link`.
+String absLink(WidgetRef ref, String path) => path.startsWith(RegExp('https?://')) ? path : '${ref.read(serverConfigProvider)}$path';
 
 Future<void> showCopyMenu(
   BuildContext context,

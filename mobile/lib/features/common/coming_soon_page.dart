@@ -13,7 +13,7 @@ class ComingSoonPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final base = ref.watch(serverConfigProvider) ?? '';
+    final base = ref.watch(serverConfigProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),

@@ -2,6 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../help/help_panel.dart' show HelpButton;
+
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/data/common_providers.dart';
@@ -43,7 +45,10 @@ class TaskDetailPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(t == null ? 'Chi tiết công việc' : '${t['title']}', maxLines: 2, style: const TextStyle(fontSize: 17)),
-        actions: [if (t != null) _ActionsMenu(scope: scope, task: t, perms: perms)],
+        actions: [
+          const HelpButton(pageId: 'contract-tasks'),
+          if (t != null) _ActionsMenu(scope: scope, task: t, perms: perms),
+        ],
       ),
       body: tasksV.isLoading && t == null
           ? const Center(child: CircularProgressIndicator())

@@ -4,7 +4,7 @@ import 'responsive.dart';
 
 /// Một cột của [AdaptiveTable].
 class TableCol<T> {
-  const TableCol(this.label, this.cell, {this.numeric = false, this.flex = 1, this.inCard = true});
+  const TableCol(this.label, this.cell, {this.numeric = false, this.flex = 1, this.inCard = true, this.cardIf});
   final String label;
   final Widget Function(T row) cell;
   final bool numeric;
@@ -12,6 +12,9 @@ class TableCol<T> {
 
   /// false → chỉ hiện ở bảng tablet, ẩn khỏi thẻ điện thoại (cột phụ).
   final bool inCard;
+
+  /// Chỉ hiện dòng này trong THẺ khi trả true (vd ẩn dòng trống) — bảng tablet luôn hiện cột.
+  final bool Function(T row)? cardIf;
 }
 
 /// Danh sách bản ghi dùng chung: **tablet = bảng** nhiều cột, **điện thoại = thẻ** (mẫu
@@ -32,6 +35,10 @@ class AdaptiveTable<T> extends StatelessWidget {
     this.rowColor,
     this.onRefresh,
     this.header,
+    this.footer,
+    this.titleLabel,
+    this.titleFlex = 3,
+    this.trailingLabel = '',
   });
 
   final List<T> rows;
@@ -47,10 +54,40 @@ class AdaptiveTable<T> extends StatelessWidget {
   /// Nội dung đặt trên danh sách (ô tìm kiếm, bộ lọc, thẻ tổng…), cuộn cùng danh sách.
   final Widget? header;
 
+  /// Nội dung đặt dưới cùng danh sách (vd nút "Tải thêm").
+  final Widget? footer;
+
+  /// Đặt nhãn → bảng tablet có thêm cột đầu [title] + [subtitle] và cột cuối [trailing]
+  /// (nhãn [trailingLabel]). Bỏ trống khi màn đã tự khai cột tiêu đề trong [columns].
+  final String? titleLabel;
+  final int titleFlex;
+  final String trailingLabel;
+
+  List<TableCol<T>> get _tableCols {
+    final lbl = titleLabel;
+    if (lbl == null) return columns;
+    return [
+      TableCol<T>(lbl, (r) {
+        final sub = subtitle?.call(r);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title(r), style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (sub != null && sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
+          ],
+        );
+      }, flex: titleFlex),
+      ...columns,
+      if (trailing != null) TableCol<T>(trailingLabel, (r) => trailing!(r) ?? const SizedBox.shrink()),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final tablet = isTablet(context);
-    final count = rows.length + (header == null ? 0 : 1) + (tablet ? 1 : 0);
+    // Danh sách rỗng: không vẽ hàng tiêu đề bảng trơ trọi dưới thông báo trống.
+    final headRow = tablet && rows.isNotEmpty;
+    final count = rows.length + (header == null ? 0 : 1) + (headRow ? 1 : 0) + (footer == null ? 0 : 1);
     Widget list = ListView.builder(
       padding: const EdgeInsets.only(bottom: 88),
       physics: const AlwaysScrollableScrollPhysics(),
@@ -60,10 +97,11 @@ class AdaptiveTable<T> extends StatelessWidget {
           if (i == 0) return header!;
           i--;
         }
-        if (tablet) {
+        if (headRow) {
           if (i == 0) return _headerRow(context);
           i--;
         }
+        if (i == rows.length) return footer!;
         final r = rows[i];
         final child = tablet ? _tableRow(context, r) : _card(context, r);
         return wrap == null ? child : wrap!(r, child);
@@ -73,17 +111,23 @@ class AdaptiveTable<T> extends StatelessWidget {
     return list;
   }
 
+  /// Khoảng cách giữa các ô — tránh cột số (căn phải) dính chữ vào cột kế bên.
+  static const _cellPad = EdgeInsets.symmetric(horizontal: 6);
+
   Widget _headerRow(BuildContext context) {
     final style = Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600);
     return Container(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
         children: [
-          for (final c in columns)
+          for (final c in _tableCols)
             Expanded(
               flex: c.flex,
-              child: Text(c.label, style: style, textAlign: c.numeric ? TextAlign.right : TextAlign.left),
+              child: Padding(
+                padding: _cellPad,
+                child: Text(c.label, style: style, textAlign: c.numeric ? TextAlign.right : TextAlign.left),
+              ),
             ),
         ],
       ),
@@ -98,13 +142,16 @@ class AdaptiveTable<T> extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         child: Row(
           children: [
-            for (final c in columns)
+            for (final c in _tableCols)
               Expanded(
                 flex: c.flex,
-                child: Align(alignment: c.numeric ? Alignment.centerRight : Alignment.centerLeft, child: c.cell(r)),
+                child: Padding(
+                  padding: _cellPad,
+                  child: Align(alignment: c.numeric ? Alignment.centerRight : Alignment.centerLeft, child: c.cell(r)),
+                ),
               ),
           ],
         ),
@@ -135,7 +182,7 @@ class AdaptiveTable<T> extends StatelessWidget {
                 ],
               ),
               if (sub != null && sub.isNotEmpty) Text(sub, style: TextStyle(color: muted, fontSize: 13)),
-              for (final c in columns.where((c) => c.inCard))
+              for (final c in columns.where((c) => c.inCard && (c.cardIf?.call(r) ?? true)))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(

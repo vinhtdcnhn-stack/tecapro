@@ -57,3 +57,10 @@ final departmentsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
   final list = await ref.watch(apiProvider).get<List<dynamic>>('/departments', conditional: true);
   return [for (final e in list) Map<String, dynamic>.from(e as Map)];
 });
+
+/// Danh sách chức danh (`/positions`) — điều kiện bước duyệt theo chức danh (Đề xuất).
+final positionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  ref.watch(userIdProvider);
+  final list = await ref.watch(apiProvider).get<List<dynamic>>('/positions', conditional: true);
+  return [for (final e in list) Map<String, dynamic>.from(e as Map)];
+});

@@ -168,7 +168,7 @@ export async function getRequest(req, res) {
 
     // Định nghĩa trường (để render nhãn theo thứ tự).
     const { rows: fields } = await pool.query(
-      `SELECT field_key, label, field_type, options, is_required, sort_order
+      `SELECT field_key, label, field_type, options, is_required, sort_order, config
          FROM approval_form_field WHERE form_id = $1 ORDER BY sort_order, id`,
       [reqRow.form_id]
     )

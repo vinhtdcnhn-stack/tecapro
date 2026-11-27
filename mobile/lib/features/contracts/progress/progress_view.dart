@@ -129,6 +129,8 @@ class ProgressView extends ConsumerWidget {
               rows: rows,
               onRefresh: () async => reload(),
               onTap: (r) => open(r),
+              titleLabel: 'Mốc',
+              trailingLabel: 'Tình trạng',
               title: (r) => '${rows.indexOf(r) + 1}. ${label(r)}',
               trailing: (r) => ProgBadge(progStatus(fc[r['_key']], r['actual_date'])),
               header: Padding(

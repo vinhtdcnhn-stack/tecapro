@@ -7,6 +7,7 @@ import '../format/formatters.dart';
 import '../ui/async_view.dart';
 import '../ui/copy_menu.dart';
 import '../ui/responsive.dart';
+import 'doc_review.dart';
 import 'documents_data.dart';
 import 'file_opener.dart';
 
@@ -23,6 +24,7 @@ class DocumentsBrowser extends ConsumerStatefulWidget {
     this.allowRootUpload = false,
     this.copyLink,
     this.copyPrefix = '',
+    this.review,
   });
 
   /// Tiền tố API: `contracts/12`, `contract-ins/5`…
@@ -37,6 +39,9 @@ class DocumentsBrowser extends ConsumerStatefulWidget {
 
   /// Phần đầu đoạn sao chép (vd "HĐ 01/2024 › ").
   final String copyPrefix;
+
+  /// Bật chế độ curate review của đầu việc Đấu thầu (loại / thay thế tệp).
+  final DocReview? review;
 
   @override
   ConsumerState<DocumentsBrowser> createState() => _DocumentsBrowserState();
@@ -159,6 +164,13 @@ class _DocumentsBrowserState extends ConsumerState<DocumentsBrowser> {
       _selecting = false;
       _reloadFiles();
     });
+  }
+
+  Future<void> _toggleFolderReview(DocFolder f) async {
+    if (await toggleFolderReview(context, ref, f)) {
+      _reloadFolders();
+      _reloadFiles();
+    }
   }
 
   void _openFile(Map<String, dynamic> f) => openServerFile(context, ref, '/api/files/${f['id']}/view', '${f['file_name']}');
@@ -316,15 +328,31 @@ class _DocumentsBrowserState extends ConsumerState<DocumentsBrowser> {
       for (final f in subs)
         ListTile(
           leading: const Icon(Icons.folder, color: Color(0xFFF59E0B)),
-          title: Text(f.name),
+          title: Row(
+            children: [
+              Flexible(child: Text(f.name)),
+              ?reviewFolderTag(f),
+            ],
+          ),
           subtitle: f.children.isEmpty ? null : Text('${f.children.length} thư mục con'),
           onTap: () => _open(f.id),
-          trailing: widget.canEdit
+          trailing: widget.canEdit || widget.review != null
               ? PopupMenuButton<String>(
-                  onSelected: (v) => v == 'rename' ? _renameFolder(f) : _deleteFolder(f),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
-                    PopupMenuItem(value: 'delete', child: Text('Xóa thư mục')),
+                  onSelected: (v) => switch (v) {
+                    'rename' => _renameFolder(f),
+                    'delete' => _deleteFolder(f),
+                    _ => _toggleFolderReview(f),
+                  },
+                  itemBuilder: (_) => [
+                    if (widget.canEdit) ...const [
+                      PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
+                      PopupMenuItem(value: 'delete', child: Text('Xóa thư mục')),
+                    ],
+                    if (widget.review != null)
+                      PopupMenuItem(
+                        value: 'review',
+                        child: Text(f.raw['review_excluded'] == true ? 'Khôi phục vào bản review' : 'Loại khỏi bản review'),
+                      ),
                   ],
                 )
               : const Icon(Icons.chevron_right),
@@ -392,19 +420,26 @@ class _DocumentsBrowserState extends ConsumerState<DocumentsBrowser> {
             ? Checkbox(value: _selected.contains(id), onChanged: (v) => setState(() => v == true ? _selected.add(id) : _selected.remove(id)))
             : Icon(icon, color: color),
         title: Text(name),
-        subtitle: Text(meta.join(' · '), style: const TextStyle(fontSize: 12)),
+        subtitle: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ...reviewFileTags(f),
+            Text(meta.join(' · '), style: const TextStyle(fontSize: 12)),
+          ],
+        ),
         onTap: _selecting ? () => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id)) : () => _openFile(f),
         trailing: _selecting
             ? null
             : PopupMenuButton<String>(
-                onSelected: (v) => switch (v) {
-                  'open' => _openFile(f),
-                  'delete' => _deleteFiles([f]),
-                  _ => null,
+                onSelected: (v) async {
+                  if (v == 'open') return _openFile(f);
+                  if (v == 'delete') return _deleteFiles([f]);
+                  if (widget.review != null && await runReviewFileAction(context, ref, widget.review!, f, v)) _reloadFiles();
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'open', child: Text('Xem')),
                   if (widget.canEdit) const PopupMenuItem(value: 'delete', child: Text('Xóa')),
+                  if (widget.review != null) ...reviewFileMenu(f),
                 ],
               ),
       ),

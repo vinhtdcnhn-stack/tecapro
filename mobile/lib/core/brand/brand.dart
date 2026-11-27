@@ -36,7 +36,6 @@ class Brand {
 
 final brandProvider = FutureProvider<Brand>((ref) async {
   final base = ref.watch(serverConfigProvider);
-  if (base == null) return Brand.fallback;
   try {
     final res = await Dio(BaseOptions(connectTimeout: const Duration(seconds: 10))).get<Map<String, dynamic>>('$base/brand.json');
     return Brand.fromJson(res.data ?? const {}, base);

@@ -351,7 +351,8 @@ class _BoqTabState extends ConsumerState<BoqTab> {
       onTap: !_canWrite
           ? null
           : () async {
-              if (await editWarrantyDefault(context, ref, contractId: _cid, bbList: bbs, value: d) == true) invalidateContract(ref, _cid);
+              final ok = await editWarrantyDefault(context, ref, path: '/contracts/$_cid/boq-warranty-default', bbList: bbs, value: d);
+              if (ok == true) invalidateContract(ref, _cid);
             },
     );
   }

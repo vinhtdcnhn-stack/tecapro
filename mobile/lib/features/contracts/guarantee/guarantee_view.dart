@@ -92,6 +92,8 @@ class GuaranteeView extends ConsumerWidget {
               rows: rows,
               onRefresh: () async => reload(),
               onTap: canManage || showAmounts ? (r) => open(r) : null,
+              titleLabel: 'Loại bảo lãnh',
+              trailingLabel: 'Trạng thái',
               title: (r) => '${r['guarantee_type'] ?? ''}'.isEmpty ? '(chưa chọn loại)' : '${r['guarantee_type']}',
               trailing: (r) {
                 final st = guaranteeAutoStatus(r['expiry_date'], r['status']);

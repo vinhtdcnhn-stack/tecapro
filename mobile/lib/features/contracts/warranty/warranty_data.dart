@@ -40,9 +40,11 @@ final caseActivitiesProvider = FutureProvider.autoDispose.family<List<Json>, Str
   return _maps(await ref.watch(apiProvider).get<List<dynamic>>('/warranty-cases/$caseId/activities'));
 });
 
-final serialComponentsProvider = FutureProvider.autoDispose.family<Json, String>((ref, serialId) async {
+/// Linh kiện của 1 máy — khóa = đường dẫn đầy đủ (`/serials/:id/components` phía bán,
+/// `/delivery-serials/:id/components` phía nhập; cùng dạng {machine, components}).
+final serialComponentsProvider = FutureProvider.autoDispose.family<Json, String>((ref, path) async {
   ref.watch(userIdProvider);
-  return Map<String, dynamic>.from(await ref.watch(apiProvider).get<Map<String, dynamic>>('/serials/$serialId/components'));
+  return Map<String, dynamic>.from(await ref.watch(apiProvider).get<Map<String, dynamic>>(path));
 });
 
 void reloadEquipment(WidgetRef ref, String cid) {

@@ -138,7 +138,7 @@ class PushService {
 
   void _open(String? link) {
     final target = (link == null || link.isEmpty || !link.startsWith('/')) ? '/' : link;
-    _ref.read(routerProvider).go(target);
+    openExternalLink(_ref.read(routerProvider), target);
   }
 }
 

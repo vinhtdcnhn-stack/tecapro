@@ -99,13 +99,18 @@ final contractPermsProvider = FutureProvider.family<({Set<String> perms, bool ca
 ///   frozen        = HĐ đã Hoàn thành → khóa mọi ghi trừ phiếu/nhật ký bảo hành.
 class ContractScope {
   ContractScope({required this.contract, required this.perms, required this.canToggleCompletion, required AppUser? user})
-    : _edit = user != null && (user.isAdmin || _ids(contract['pm_member_ids']).contains('${user.id}')),
-      _tech = user != null && _ids(contract['technical_member_ids']).contains('${user.id}');
+    : userId = user == null ? null : '${user.id}',
+      isAdmin = user?.isAdmin ?? false,
+      isPm = user != null && _ids(contract['pm_member_ids']).contains('${user.id}'),
+      isTech = user != null && _ids(contract['technical_member_ids']).contains('${user.id}'),
+      isImportExport = user != null && _ids(contract['import_export_member_ids']).contains('${user.id}');
 
   final Json contract;
   final Set<String> perms;
   final bool canToggleCompletion;
-  final bool _edit, _tech;
+  final String? userId;
+  final bool isAdmin, isPm, isTech, isImportExport;
+  bool get _edit => isAdmin || isPm;
 
   static const _frozenExempt = {'co.warranty.cases.manage', 'co.warranty.activities.manage'};
   static Set<String> _ids(Object? v) => {for (final e in (v as List? ?? const [])) '$e'};
@@ -115,7 +120,7 @@ class ContractScope {
   String get currency => '${contract['currency_code'] ?? 'VND'}';
   bool get frozen => contract['status'] == 'Completed';
   bool get canEdit => !frozen && _edit;
-  bool get canEditSerial => !frozen && (_edit || _tech);
+  bool get canEditSerial => !frozen && (_edit || isTech);
   bool canView(String key) => perms.contains(key);
   bool canSection(String key) => perms.contains(key);
   bool canManage(String key) => (frozen && !_frozenExempt.contains(key)) ? false : perms.contains(key);

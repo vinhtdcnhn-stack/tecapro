@@ -8,7 +8,6 @@ import '../config/server_config.dart';
 /// phải cập nhật trước khi dùng (API đã đổi không tương thích ngược).
 final needsUpdateProvider = FutureProvider<bool>((ref) async {
   final base = ref.watch(serverConfigProvider);
-  if (base == null) return false;
   try {
     final res = await Dio(BaseOptions(connectTimeout: const Duration(seconds: 10))).get<Map<String, dynamic>>('$base/api/health');
     final min = res.data?['minMobileVersion'] as String?;

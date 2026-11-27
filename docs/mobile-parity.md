@@ -29,7 +29,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | App: menu theo RBAC (`/auth/me` → permissions) | GĐ1 | ☑ |
 | App: widget chung — DateInput dd/mm/yyyy, MoneyInput, bảng↔thẻ+sheet (AdaptiveTable/showRecordSheet), EditGuard, CopyMenu (ấn giữ), dòng thời gian, mở tệp (tải kèm token), quét serial, AsyncView/lỗi/xác nhận | GĐ1 | ☑ (`lib/core/ui/`, `lib/core/files/`) |
 | App: cây thư mục/tệp (Tài liệu HĐ, tệp sản phẩm đầu việc thầu) | GĐ3 | ☑ (`DocumentsBrowser(resource: …)` dùng chung) |
-| App: panel ❓ Hướng dẫn | GĐ8 | ☐ (dựng cùng nội dung hướng dẫn app) |
+| App: panel ❓ Hướng dẫn | GĐ8 | ☑ `features/help/` — mở đúng trang theo route/tab đang xem (`helpPageFor` + `helpScreenHint`), tìm không dấu, lọc theo quyền; nút ❓ trên AppBar shell + các màn đẩy (HelpButton) |
 | App: kiểm tra `minMobileVersion` → buộc cập nhật | GĐ1 | ☑ |
 | iOS: build (Mac/Codemagic), APNs key, test .p12/Keychain, phát hành | GĐ8 | ☐ |
 
@@ -37,9 +37,9 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 
 | Module | Màn hình / tab | GĐ | Trạng thái |
 |---|---|---|---|
-| Chung | Đăng nhập ☑ · Chọn máy chủ ☑ · Cài đặt (máy chủ, chứng chỉ, đăng xuất) ☑ · Header tra cứu deep-link · ❓ Hướng dẫn · Đổi mật khẩu · Telegram cá nhân | GĐ1 | ◐ |
+| Chung | Đăng nhập (kèm nạp chứng chỉ mTLS ngay màn đăng nhập) ☑ · Máy chủ CỐ ĐỊNH cnhn.tecapro.com.vn (bỏ màn Chọn máy chủ; dev: `--dart-define=QLDA_SERVER=…`) ☑ · Cài đặt (máy chủ, chứng chỉ, đăng xuất) ☑ · Header tra cứu deep-link · ❓ Hướng dẫn · Đổi mật khẩu · Telegram cá nhân | GĐ1 | ◐ |
 | Trang chủ | HomePage · DashSwitcher · Dashboard điều hành (lọc năm, xem tại thời điểm) | GĐ2 | ☑ (`features/home/`; 12 thẻ KPI + 9 màn chi tiết) |
-| Trang chủ | PMDashboard · AssigneeDashboard · UnreadDashboard · DeptWorkDashboard · TenderDashboard · AccountingDashboard · TrackingTable | GĐ2 | ☑ (Kế toán: tổng quan + lối vào 7 báo cáo → màn báo cáo `/ke-toan/:report` ở GĐ6) |
+| Trang chủ | PMDashboard · AssigneeDashboard · UnreadDashboard · DeptWorkDashboard · TenderDashboard · AccountingDashboard · TrackingTable | GĐ2 | ☑ (Kế toán: tổng quan + lối vào 7 báo cáo `/ke-toan/:report`) |
 | HĐ bán | Danh sách (cột tiền theo quyền, xem tất cả, ẩn/hiện cột) · Tạo/sửa HĐ | GĐ3 | ☑ (`features/contracts/list`, `form`) |
 | HĐ bán | Tab Thông tin · Thành viên · Trạng thái / Hoàn thành-khóa | GĐ3 | ☑ (`detail/`) |
 | HĐ bán | Tab Bảng giá (phân cấp zone/group/leaf, ×SL, mốc BH, khóa bảng giá) | GĐ3 | ☑ (`boq/`; chấm độ phủ + "Không cần nhập" trong menu ⋮; nhập Excel ⛔) |
@@ -51,18 +51,19 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | HĐ bán | Tab Tài liệu (cây thư mục, xem trước, tải lên) | GĐ3 | ☑ (`core/files/documents_browser.dart`; tải lên cả THƯ MỤC không có trên app — chỉ chọn nhiều tệp) |
 | HĐ bán | Tab Bảo lãnh | GĐ3 | ☑ (`guarantee/guarantee_view.dart` — dùng lại cho HĐ nhập GĐ4) |
 | HĐ bán | Tab Bảo hành / thiết bị / serial bàn giao (quét mã, linh kiện) | GĐ3 | ☑ (`features/contracts/warranty/`; 4 tab con theo `co.warranty.*.view`; không có nhập Excel / xuất serial bàn giao) |
-| HĐ nhập | Danh sách trong HĐ bán · Tạo/sửa · Thông tin + nhập cho nhiều HĐ bán | GĐ4 | ☐ |
-| HĐ nhập | Tab Bảng giá · Serial · Giao hàng · Logistics · Hải quan | GĐ4 | ☐ |
-| HĐ nhập | Tab Phải trả / Thanh toán 2 tầng · Bảo lãnh · Bảo hành NCC · Tiến độ | GĐ4 | ☐ |
-| Công việc phòng | TaskBoard · TaskDetailDrawer + dòng thời gian · Bàn giao · Nhật ký · Báo cáo năng lực | GĐ5 | ☐ |
-| Đề xuất | Hộp duyệt · Tạo/xem đề xuất · Danh sách · Quản trị biểu mẫu & quy trình | GĐ5 | ☐ |
-| Đấu thầu | Danh sách · Thông tin · Lô + nhà thầu · Checklist + drawer · Review · Kết quả · Hoạt động · Báo cáo · Mẫu checklist · Việc thầu của tôi | GĐ5 | ☐ |
-| Kế toán | Cảnh báo nợ · Tổng hợp công nợ · Phải thu · Phải trả · Doanh thu hóa đơn · Tiến độ thu · Báo cáo bảo hành | GĐ6 | ☐ |
-| Bảo hành | Tra cứu bảo hành (quét serial) | GĐ6 | ☐ |
-| Quản trị | Người dùng (nghỉ việc) · Khách hàng · Nhà cung cấp · Phòng ban · Chức danh | GĐ7 | ☐ |
-| Quản trị | Phân quyền (ma trận vị trí/phòng ban/vai trò HĐ, ghi đè người dùng) | GĐ7 | ☐ |
-| Quản trị | Nhật ký thay đổi · Chẩn đoán hiệu năng · Nhật ký Telegram · Góp ý · Sao lưu/Khôi phục | GĐ7 | ☐ |
-| Hướng dẫn | Nội dung Hướng dẫn sử dụng cho app + nhóm "Ứng dụng di động" | GĐ8 | ☐ |
+| HĐ nhập | Danh sách trong HĐ bán · Tạo/sửa · Thông tin + nhập cho nhiều HĐ bán | GĐ4 | ☑ (`features/contracts/contract_in/`; deep link `inId`/`inTab`) |
+| HĐ nhập | Tab Bảng giá · Serial · Giao hàng · Logistics · Hải quan | GĐ4 | ☑ (Bảng giá có "Nhập cho" đầu bán; Serial có "Gửi lệnh nhập serial"; nhập/xuất Excel ⛔) |
+| HĐ nhập | Tab Phải trả / Thanh toán 2 tầng · Bảo lãnh · Bảo hành NCC · Tiến độ | GĐ4 | ☑ (Thanh toán: đợt TT nằm trong khoản + mục "chưa gắn khoản"; Bảo hành NCC: khởi tạo từ nhận hàng, nhập nhanh nhiều dòng, claim) |
+| Công việc phòng | TaskBoard · TaskDetailDrawer + dòng thời gian · Bàn giao · Nhật ký · Báo cáo năng lực | GĐ5 | ☑ |
+| Đề xuất | Hộp duyệt · Tạo/xem đề xuất · Danh sách · Quản trị biểu mẫu & quy trình | GĐ5 | ☑ |
+| Đấu thầu | Danh sách · Thông tin · Lô + nhà thầu · Checklist + drawer · Review · Kết quả · Hoạt động · Báo cáo · Mẫu checklist · Việc thầu của tôi | GĐ5 | ☑ (Excel ⛔; mục "Việc thầu của tôi" mở qua `/viec-dau-thau/:itemId`) |
+| Kế toán | Cảnh báo nợ · Tổng hợp công nợ · Phải thu · Phải trả · Doanh thu hóa đơn · Tiến độ thu · Báo cáo bảo hành | GĐ6 | ☑ (`/ke-toan/:report`, chip chuyển báo cáo; Excel ⛔) |
+| Bảo hành | Tra cứu bảo hành (quét serial) | GĐ6 | ☑ (`/tracuu`, gồm thay thế serial 2 phía) |
+| Quản trị | Người dùng (nghỉ việc) · Khách hàng · Nhà cung cấp · Phòng ban · Chức danh · Loại biên bản | GĐ7 | ☑ |
+| Quản trị | Phân quyền (ma trận vị trí/phòng ban/vai trò HĐ, ghi đè người dùng) — app: chọn 1 cột → danh sách quyền tick | GĐ7 | ☑ |
+| Quản trị | Nhật ký thay đổi · Chẩn đoán hiệu năng · Nhật ký Telegram · Góp ý · Sao lưu/Khôi phục | GĐ7 | ☑ |
+| Tài khoản | Cài đặt → Đổi mật khẩu · Telegram Chat ID (gửi thử) | GĐ7 | ☑ |
+| Hướng dẫn | Nội dung Hướng dẫn sử dụng cho app + nhóm "Ứng dụng di động" | GĐ8 | ☑ nội dung app ở `features/help/topics/*` (viết riêng cho chạm/ấn giữ, không Excel); web thêm nhóm `topics/mobileApp.js` (cài đặt, push, khác biệt với web) |
 
 ## Endpoint API
 
@@ -70,44 +71,44 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| POST | `/api/auth/login` | ☐ |
-| POST | `/api/auth/logout` | ☐ |
-| GET | `/api/auth/me` | ☐ |
-| POST | `/api/devices` | ☐ |
-| DELETE | `/api/devices` | ☐ |
+| POST | `/api/auth/login` | ☑ |
+| POST | `/api/auth/logout` | ☑ |
+| GET | `/api/auth/me` | ☑ |
+| POST | `/api/devices` | ☑ |
+| DELETE | `/api/devices` | ☑ |
 | GET | `/api/users` | ☑ |
-| GET | `/api/users/:id` | ☐ |
-| GET | `/api/me/:id` | ☐ |
-| POST | `/api/users` | ☐ |
-| PUT | `/api/users/:id/change-password` | ☐ |
-| PUT | `/api/users/:id/telegram` | ☐ |
-| POST | `/api/users/:id/test-telegram` | ☐ |
-| PUT | `/api/users/:id` | ☐ |
-| POST | `/api/users/check-email` | ☐ |
-| POST | `/api/users/check-username` | ☐ |
-| POST | `/api/users/check-employee-code` | ☐ |
-| POST | `/api/users/test-telegram` | ☐ |
-| GET | `/api/telegram-logs` | ☐ |
-| GET | `/api/admin/backup` | ☐ |
-| POST | `/api/admin/restore` | ☐ |
-| POST | `/api/admin/uploads-backup` | ☐ |
-| GET | `/api/admin/uploads-backup/status` | ☐ |
-| GET | `/api/admin/uploads-backups` | ☐ |
-| GET | `/api/admin/uploads-backups/download` | ☐ |
-| DELETE | `/api/admin/uploads-backups` | ☐ |
-| POST | `/api/admin/uploads-restore` | ☐ |
-| GET | `/api/feedback` | ☐ |
-| POST | `/api/feedback` | ☐ |
-| POST | `/api/feedback/:id/images` | ☐ |
-| PUT | `/api/feedback/:id` | ☐ |
-| DELETE | `/api/feedback/:id` | ☐ |
-| GET | `/api/departments` | ☐ |
-| POST | `/api/departments` | ☐ |
-| PUT | `/api/departments/:id` | ☐ |
-| GET | `/api/positions` | ☐ |
-| POST | `/api/positions` | ☐ |
-| PUT | `/api/positions/:id` | ☐ |
-| GET | `/api/managers` | ☐ |
+| GET | `/api/users/:id` | ⛔ (web không gọi — danh sách đã đủ trường) |
+| GET | `/api/me/:id` | ⛔ (web không gọi — danh sách đã đủ trường) |
+| POST | `/api/users` | ☑ |
+| PUT | `/api/users/:id/change-password` | ☑ |
+| PUT | `/api/users/:id/telegram` | ☑ |
+| POST | `/api/users/:id/test-telegram` | ☑ |
+| PUT | `/api/users/:id` | ☑ |
+| POST | `/api/users/check-email` | ☑ |
+| POST | `/api/users/check-username` | ☑ |
+| POST | `/api/users/check-employee-code` | ☑ |
+| POST | `/api/users/test-telegram` | ☑ |
+| GET | `/api/telegram-logs` | ☑ |
+| GET | `/api/admin/backup` | ☑ |
+| POST | `/api/admin/restore` | ☑ |
+| POST | `/api/admin/uploads-backup` | ☑ |
+| GET | `/api/admin/uploads-backup/status` | ☑ |
+| GET | `/api/admin/uploads-backups` | ☑ |
+| GET | `/api/admin/uploads-backups/download` | ⛔ (tệp .tar hàng chục GB — tải trên máy tính; app chỉ gói/xoá/khôi phục) |
+| DELETE | `/api/admin/uploads-backups` | ☑ |
+| POST | `/api/admin/uploads-restore` | ☑ |
+| GET | `/api/feedback` | ☑ |
+| POST | `/api/feedback` | ☑ |
+| POST | `/api/feedback/:id/images` | ☑ |
+| PUT | `/api/feedback/:id` | ☑ |
+| DELETE | `/api/feedback/:id` | ☑ |
+| GET | `/api/departments` | ☑ |
+| POST | `/api/departments` | ☑ |
+| PUT | `/api/departments/:id` | ☑ |
+| GET | `/api/positions` | ☑ |
+| POST | `/api/positions` | ☑ |
+| PUT | `/api/positions/:id` | ☑ |
+| GET | `/api/managers` | ☑ |
 
 ### Cảnh báo realtime (long-poll) — GĐ2 (`liveRoutes.js`, 1)
 
@@ -130,14 +131,14 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | Method | Path | Trạng thái |
 |---|---|---|
 | GET | `/api/reports/cashflow-summary` | ☑ |
-| GET | `/api/reports/invoice-revenue` | ☐ |
+| GET | `/api/reports/invoice-revenue` | ☑ |
 | GET | `/api/reports/overdue-receivables` | ☑ |
 | GET | `/api/reports/receivables` | ☑ |
 | GET | `/api/reports/payables` | ☑ |
-| GET | `/api/reports/progress-collection` | ☐ |
+| GET | `/api/reports/progress-collection` | ☑ |
 | GET | `/api/reports/debt-by-contract` | ☑ |
 | GET | `/api/reports/debt-by-customer` | ☑ |
-| GET | `/api/reports/warranty` | ☐ |
+| GET | `/api/reports/warranty` | ☑ |
 | GET | `/api/reports/overdue-tasks` | ☑ |
 | GET | `/api/reports/contracts-asof` | ☑ |
 | GET | `/api/reports/tender-overview` | ☑ |
@@ -160,10 +161,10 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | Method | Path | Trạng thái |
 |---|---|---|
 | GET | `/api/customers` | ☑ |
-| GET | `/api/customers/:id` | ☐ |
-| POST | `/api/customers` | ☐ |
-| PUT | `/api/customers/:id` | ☐ |
-| POST | `/api/customers/check-code` | ☐ |
+| GET | `/api/customers/:id` | ⛔ (web không gọi — danh sách đã đủ trường) |
+| POST | `/api/customers` | ☑ |
+| PUT | `/api/customers/:id` | ☑ |
+| POST | `/api/customers/check-code` | ⛔ (web không gọi) |
 
 ### Tài liệu (dùng chung HĐ bán/nhập/thầu) — GĐ3 (`documentRoutes.js`, 15)
 
@@ -180,10 +181,10 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | GET | `/api/files/:fileId/download` | ☑ (app mở/tải qua `/view`) |
 | GET | `/api/files/:fileId/view` | ☑ |
 | DELETE | `/api/files/:fileId` | ☑ |
-| GET | `/api/contract-ins/:contractInId/folders` | ☐ |
-| POST | `/api/contract-ins/:contractInId/folders` | ☐ |
-| GET | `/api/contract-ins/:contractInId/files` | ☐ |
-| POST | `/api/contract-ins/:contractInId/files/upload` | ☐ |
+| GET | `/api/contract-ins/:contractInId/folders` | ☑ |
+| POST | `/api/contract-ins/:contractInId/folders` | ☑ |
+| GET | `/api/contract-ins/:contractInId/files` | ☑ |
+| POST | `/api/contract-ins/:contractInId/files/upload` | ☑ |
 
 ### HĐ bán — Bảng giá — GĐ3 (`boqRoutes.js`, 12)
 
@@ -219,17 +220,17 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | Method | Path | Trạng thái |
 |---|---|---|
 | GET | `/api/bb-types` | ☑ |
-| POST | `/api/bb-types` | ☐ (quản trị loại biên bản — GĐ7) |
-| PUT | `/api/bb-types/:id` | ☐ (quản trị loại biên bản — GĐ7) |
-| DELETE | `/api/bb-types/:id` | ☐ (quản trị loại biên bản — GĐ7) |
+| POST | `/api/bb-types` | ☑ |
+| PUT | `/api/bb-types/:id` | ☑ |
+| DELETE | `/api/bb-types/:id` | ☑ |
 | GET | `/api/contracts/:contractId/progress` | ☑ |
 | POST | `/api/contracts/:contractId/progress` | ☑ |
 | PUT | `/api/progress/:id` | ☑ |
 | DELETE | `/api/progress/:id` | ☑ |
-| GET | `/api/contract-ins/:contractInId/progress` | ☐ |
-| POST | `/api/contract-ins/:contractInId/progress` | ☐ |
-| PUT | `/api/progress-in/:id` | ☐ |
-| DELETE | `/api/progress-in/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/progress` | ☑ |
+| POST | `/api/contract-ins/:contractInId/progress` | ☑ |
+| PUT | `/api/progress-in/:id` | ☑ |
+| DELETE | `/api/progress-in/:id` | ☑ |
 
 ### HĐ bán — Công nợ — GĐ3 (`receivableRoutes.js`, 8)
 
@@ -292,7 +293,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/warranty-lookup` | ☐ (màn Tra cứu bảo hành — GĐ6) |
+| GET | `/api/warranty-lookup` | ☑ |
 | GET | `/api/contracts/:id/deliveries` | ☑ |
 | POST | `/api/contracts/:id/deliveries` | ☑ |
 | PUT | `/api/out-deliveries/:id` | ☑ |
@@ -311,7 +312,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | PUT | `/api/serials/bulk-warranty` | ☑ |
 | POST | `/api/serials/bulk-delete` | ☑ |
 | POST | `/api/serials/:id/replace` | ☑ |
-| POST | `/api/delivery-serials/:id/replace` | ☐ (thay serial phía HĐ nhập — GĐ4) |
+| POST | `/api/delivery-serials/:id/replace` | ☑ (dùng từ tab Serial HĐ nhập) |
 | PUT | `/api/serials/:id` | ☑ |
 | DELETE | `/api/serials/:id` | ☑ |
 | GET | `/api/contracts/:id/warranty-cases` | ☑ |
@@ -330,299 +331,299 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contracts/:id/contract-ins` | ☐ |
-| POST | `/api/contracts/:id/contract-ins` | ☐ |
-| PUT | `/api/contract-ins/:id` | ☐ |
-| DELETE | `/api/contract-ins/:id` | ☐ |
+| GET | `/api/contracts/:id/contract-ins` | ☑ |
+| POST | `/api/contracts/:id/contract-ins` | ☑ |
+| PUT | `/api/contract-ins/:id` | ☑ |
+| DELETE | `/api/contract-ins/:id` | ☑ |
 
 ### HĐ nhập — Bảng giá — GĐ4 (`contractInBOQRoutes.js`, 17)
 
 | Method | Path | Trạng thái |
 |---|---|---|
 | GET | `/api/purchase-boq/template` | ⛔ Excel — không làm |
-| GET | `/api/contract-ins/:contractInId/boq` | ☐ |
-| POST | `/api/contract-ins/:contractInId/boq` | ☐ |
-| POST | `/api/contract-ins/:contractInId/boq/after/:refId` | ☐ |
+| GET | `/api/contract-ins/:contractInId/boq` | ☑ |
+| POST | `/api/contract-ins/:contractInId/boq` | ☑ |
+| POST | `/api/contract-ins/:contractInId/boq/after/:refId` | ☑ |
 | POST | `/api/contract-ins/:contractInId/boq/import` | ⛔ Excel — không làm |
 | POST | `/api/contract-ins/:contractInId/boq/save-import` | ⛔ Excel — không làm |
-| POST | `/api/contract-ins/:contractInId/boq/reorder` | ☐ |
-| PATCH | `/api/contract-ins/:contractInId/boq-warranty-default` | ☐ |
-| POST | `/api/purchase-boq/bulk-delete` | ☐ |
-| PUT | `/api/purchase-boq/:id` | ☐ |
-| DELETE | `/api/purchase-boq/:id` | ☐ |
-| GET | `/api/contract-ins/:contractInId/supply-targets` | ☐ |
-| PUT | `/api/purchase-boq/:id/supply-links` | ☐ |
-| GET | `/api/contract-ins/:contractInId/targets` | ☐ |
-| GET | `/api/contract-ins/:contractInId/target-candidates` | ☐ |
-| POST | `/api/contract-ins/:contractInId/targets` | ☐ |
-| DELETE | `/api/contract-ins/:contractInId/targets/:contractOutId` | ☐ |
+| POST | `/api/contract-ins/:contractInId/boq/reorder` | ☑ |
+| PATCH | `/api/contract-ins/:contractInId/boq-warranty-default` | ☑ |
+| POST | `/api/purchase-boq/bulk-delete` | ☑ |
+| PUT | `/api/purchase-boq/:id` | ☑ |
+| DELETE | `/api/purchase-boq/:id` | ☑ |
+| GET | `/api/contract-ins/:contractInId/supply-targets` | ☑ |
+| PUT | `/api/purchase-boq/:id/supply-links` | ☑ |
+| GET | `/api/contract-ins/:contractInId/targets` | ☑ |
+| GET | `/api/contract-ins/:contractInId/target-candidates` | ☑ |
+| POST | `/api/contract-ins/:contractInId/targets` | ☑ |
+| DELETE | `/api/contract-ins/:contractInId/targets/:contractOutId` | ☑ |
 
 ### HĐ nhập — Giao hàng / serial — GĐ4 (`contractInDeliveryRoutes.js`, 24)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/deliveries` | ☐ |
-| POST | `/api/contract-ins/:contractInId/deliveries` | ☐ |
-| PUT | `/api/deliveries/:id` | ☐ |
-| DELETE | `/api/deliveries/:id` | ☐ |
-| PATCH | `/api/deliveries/:id/lock` | ☐ |
-| GET | `/api/deliveries/:deliveryId/items` | ☐ |
-| POST | `/api/deliveries/:deliveryId/items` | ☐ |
-| PUT | `/api/delivery-items/:id` | ☐ |
-| DELETE | `/api/delivery-items/:id` | ☐ |
-| POST | `/api/deliveries/:deliveryId/scan-batch` | ☐ |
-| POST | `/api/deliveries/:deliveryId/scan-standalone` | ☐ |
-| GET | `/api/delivery-items/:itemId/serials` | ☐ |
+| GET | `/api/contract-ins/:contractInId/deliveries` | ☑ |
+| POST | `/api/contract-ins/:contractInId/deliveries` | ☑ |
+| PUT | `/api/deliveries/:id` | ☑ |
+| DELETE | `/api/deliveries/:id` | ☑ |
+| PATCH | `/api/deliveries/:id/lock` | ☑ |
+| GET | `/api/deliveries/:deliveryId/items` | ☑ |
+| POST | `/api/deliveries/:deliveryId/items` | ☑ |
+| PUT | `/api/delivery-items/:id` | ☑ |
+| DELETE | `/api/delivery-items/:id` | ☑ |
+| POST | `/api/deliveries/:deliveryId/scan-batch` | ☑ |
+| POST | `/api/deliveries/:deliveryId/scan-standalone` | ☑ |
+| GET | `/api/delivery-items/:itemId/serials` | ☑ |
 | GET | `/api/delivery-items/:itemId/export-serials` | ⛔ Excel — không làm |
-| GET | `/api/delivery-serials/:id/components` | ☐ |
-| POST | `/api/delivery-items/:itemId/serials` | ☐ |
+| GET | `/api/delivery-serials/:id/components` | ☑ |
+| POST | `/api/delivery-items/:itemId/serials` | ☑ |
 | POST | `/api/delivery-items/:itemId/serials/import` | ⛔ Excel — không làm |
-| DELETE | `/api/delivery-serials/:id` | ☐ |
-| GET | `/api/contract-ins/:contractInId/all-serials` | ☐ |
-| GET | `/api/contract-ins/:contractInId/all-items` | ☐ |
-| POST | `/api/delivery-serials/bulk-delete` | ☐ |
-| PUT | `/api/delivery-serials/:id` | ☐ |
-| POST | `/api/delivery-serials/:id/replace` | ☐ |
-| GET | `/api/serial-order-candidates` | ☐ |
-| POST | `/api/contract-ins/:contractInId/serial-order` | ☐ |
+| DELETE | `/api/delivery-serials/:id` | ☑ |
+| GET | `/api/contract-ins/:contractInId/all-serials` | ☑ |
+| GET | `/api/contract-ins/:contractInId/all-items` | ☑ |
+| POST | `/api/delivery-serials/bulk-delete` | ☑ |
+| PUT | `/api/delivery-serials/:id` | ☑ |
+| POST | `/api/delivery-serials/:id/replace` | ☑ |
+| GET | `/api/serial-order-candidates` | ☑ |
+| POST | `/api/contract-ins/:contractInId/serial-order` | ☑ |
 
 ### HĐ nhập — Phải trả / thanh toán — GĐ4 (`contractInPayableRoutes.js`, 8)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/payables` | ☐ |
-| POST | `/api/contract-ins/:contractInId/payables` | ☐ |
-| PUT | `/api/payables/:id` | ☐ |
-| DELETE | `/api/payables/:id` | ☐ |
-| GET | `/api/contract-ins/:contractInId/payments` | ☐ |
-| POST | `/api/contract-ins/:contractInId/payments` | ☐ |
-| PUT | `/api/payments/:id` | ☐ |
-| DELETE | `/api/payments/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/payables` | ☑ |
+| POST | `/api/contract-ins/:contractInId/payables` | ☑ |
+| PUT | `/api/payables/:id` | ☑ |
+| DELETE | `/api/payables/:id` | ☑ |
+| GET | `/api/contract-ins/:contractInId/payments` | ☑ |
+| POST | `/api/contract-ins/:contractInId/payments` | ☑ |
+| PUT | `/api/payments/:id` | ☑ |
+| DELETE | `/api/payments/:id` | ☑ |
 
 ### HĐ nhập — Bảo lãnh — GĐ4 (`contractInGuaranteeRoutes.js`, 4)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/guarantees` | ☐ |
-| POST | `/api/contract-ins/:contractInId/guarantees` | ☐ |
-| PUT | `/api/contract-in-guarantees/:id` | ☐ |
-| DELETE | `/api/contract-in-guarantees/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/guarantees` | ☑ |
+| POST | `/api/contract-ins/:contractInId/guarantees` | ☑ |
+| PUT | `/api/contract-in-guarantees/:id` | ☑ |
+| DELETE | `/api/contract-in-guarantees/:id` | ☑ |
 
 ### HĐ nhập — Hải quan — GĐ4 (`contractInCustomsRoutes.js`, 4)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/customs` | ☐ |
-| POST | `/api/contract-ins/:contractInId/customs` | ☐ |
-| PUT | `/api/contract-in-customs/:id` | ☐ |
-| DELETE | `/api/contract-in-customs/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/customs` | ☑ |
+| POST | `/api/contract-ins/:contractInId/customs` | ☑ |
+| PUT | `/api/contract-in-customs/:id` | ☑ |
+| DELETE | `/api/contract-in-customs/:id` | ☑ |
 
 ### HĐ nhập — Logistics — GĐ4 (`contractInLogisticsRoutes.js`, 7)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/logistics` | ☐ |
-| POST | `/api/contract-ins/:contractInId/logistics` | ☐ |
-| PUT | `/api/contract-in-logistics/:id` | ☐ |
-| DELETE | `/api/contract-in-logistics/:id` | ☐ |
-| GET | `/api/contract-in-logistics/:id/updates` | ☐ |
-| POST | `/api/contract-in-logistics/:id/updates` | ☐ |
-| DELETE | `/api/contract-in-logistics-updates/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/logistics` | ☑ |
+| POST | `/api/contract-ins/:contractInId/logistics` | ☑ |
+| PUT | `/api/contract-in-logistics/:id` | ☑ |
+| DELETE | `/api/contract-in-logistics/:id` | ☑ |
+| GET | `/api/contract-in-logistics/:id/updates` | ☑ |
+| POST | `/api/contract-in-logistics/:id/updates` | ☑ |
+| DELETE | `/api/contract-in-logistics-updates/:id` | ☑ |
 
 ### HĐ nhập — Bảo hành NCC — GĐ4 (`supplierWarrantyRoutes.js`, 10)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/contract-ins/:contractInId/supplier-warranty` | ☐ |
-| POST | `/api/contract-ins/:contractInId/supplier-warranty` | ☐ |
-| POST | `/api/contract-ins/:contractInId/supplier-warranty/init` | ☐ |
-| POST | `/api/contract-ins/:contractInId/supplier-warranty/bulk-update` | ☐ |
-| PUT | `/api/supplier-warranty/:id` | ☐ |
-| DELETE | `/api/supplier-warranty/:id` | ☐ |
-| GET | `/api/contract-ins/:contractInId/warranty-claims` | ☐ |
-| POST | `/api/contract-ins/:contractInId/warranty-claims` | ☐ |
-| PUT | `/api/warranty-claims/:id` | ☐ |
-| DELETE | `/api/warranty-claims/:id` | ☐ |
+| GET | `/api/contract-ins/:contractInId/supplier-warranty` | ☑ |
+| POST | `/api/contract-ins/:contractInId/supplier-warranty` | ☑ |
+| POST | `/api/contract-ins/:contractInId/supplier-warranty/init` | ☑ |
+| POST | `/api/contract-ins/:contractInId/supplier-warranty/bulk-update` | ☑ |
+| PUT | `/api/supplier-warranty/:id` | ☑ |
+| DELETE | `/api/supplier-warranty/:id` | ☑ |
+| GET | `/api/contract-ins/:contractInId/warranty-claims` | ☑ |
+| POST | `/api/contract-ins/:contractInId/warranty-claims` | ☑ |
+| PUT | `/api/warranty-claims/:id` | ☑ |
+| DELETE | `/api/warranty-claims/:id` | ☑ |
 
 ### Nhà cung cấp — GĐ4·GĐ7 (`supplierRoutes.js`, 5)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/suppliers` | ☐ |
-| GET | `/api/suppliers/:id` | ☐ |
-| POST | `/api/suppliers` | ☐ |
-| PUT | `/api/suppliers/:id` | ☐ |
-| POST | `/api/suppliers/check-code` | ☐ |
+| GET | `/api/suppliers` | ☑ (ô chọn NCC khi tạo/sửa HĐ nhập; quản trị NCC — GĐ7) |
+| GET | `/api/suppliers/:id` | ⛔ (web không gọi — danh sách đã đủ trường) |
+| POST | `/api/suppliers` | ☑ |
+| PUT | `/api/suppliers/:id` | ☑ |
+| POST | `/api/suppliers/check-code` | ⛔ (web không gọi) |
 
 ### Công việc phòng ban — GĐ5 (`deptWorkRoutes.js`, 28)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/dept-work/teams` | ☐ |
-| GET | `/api/dept-work/members` | ☐ |
-| GET | `/api/dept-work/tasks` | ☐ |
-| GET | `/api/dept-work/tasks/:id` | ☐ |
-| POST | `/api/dept-work/tasks` | ☐ |
-| PUT | `/api/dept-work/tasks/:id` | ☐ |
-| PUT | `/api/dept-work/tasks/:id/status` | ☐ |
-| POST | `/api/dept-work/tasks/:id/completion/confirm` | ☐ |
-| POST | `/api/dept-work/tasks/:id/completion/reject` | ☐ |
-| DELETE | `/api/dept-work/tasks/:id` | ☐ |
-| GET | `/api/dept-work/tasks/:taskId/attachments` | ☐ |
-| POST | `/api/dept-work/tasks/:taskId/attachments` | ☐ |
-| DELETE | `/api/dept-work/task-attachments/:id` | ☐ |
-| POST | `/api/dept-work/assignments/:id/handoff` | ☐ |
-| POST | `/api/dept-work/assignments/:id/accept` | ☐ |
-| POST | `/api/dept-work/assignments/:id/reject` | ☐ |
-| POST | `/api/dept-work/tasks/:id/escalate` | ☐ |
-| POST | `/api/dept-work/tasks/:id/escalate-resolve` | ☐ |
-| GET | `/api/dept-work/unread-count` | ☐ |
-| GET | `/api/dept-work/tasks/:taskId/entries` | ☐ |
-| POST | `/api/dept-work/tasks/:taskId/entries` | ☐ |
-| DELETE | `/api/dept-work/entries/:id` | ☐ |
-| POST | `/api/dept-work/entries/:id/images` | ☐ |
-| GET | `/api/dept-work/logs` | ☐ |
-| POST | `/api/dept-work/logs` | ☐ |
-| PUT | `/api/dept-work/logs/:id` | ☐ |
-| DELETE | `/api/dept-work/logs/:id` | ☐ |
-| GET | `/api/dept-work/capacity` | ☐ |
+| GET | `/api/dept-work/teams` | ☑ |
+| GET | `/api/dept-work/members` | ☑ |
+| GET | `/api/dept-work/tasks` | ☑ |
+| GET | `/api/dept-work/tasks/:id` | ☑ |
+| POST | `/api/dept-work/tasks` | ☑ |
+| PUT | `/api/dept-work/tasks/:id` | ☑ |
+| PUT | `/api/dept-work/tasks/:id/status` | ☑ |
+| POST | `/api/dept-work/tasks/:id/completion/confirm` | ☑ |
+| POST | `/api/dept-work/tasks/:id/completion/reject` | ☑ |
+| DELETE | `/api/dept-work/tasks/:id` | ☑ |
+| GET | `/api/dept-work/tasks/:taskId/attachments` | ☑ |
+| POST | `/api/dept-work/tasks/:taskId/attachments` | ☑ |
+| DELETE | `/api/dept-work/task-attachments/:id` | ☑ |
+| POST | `/api/dept-work/assignments/:id/handoff` | ☑ |
+| POST | `/api/dept-work/assignments/:id/accept` | ☑ |
+| POST | `/api/dept-work/assignments/:id/reject` | ☑ |
+| POST | `/api/dept-work/tasks/:id/escalate` | ☑ |
+| POST | `/api/dept-work/tasks/:id/escalate-resolve` | ☑ |
+| GET | `/api/dept-work/unread-count` | — (badge qua /live/poll) |
+| GET | `/api/dept-work/tasks/:taskId/entries` | ☑ |
+| POST | `/api/dept-work/tasks/:taskId/entries` | ☑ |
+| DELETE | `/api/dept-work/entries/:id` | ☑ |
+| POST | `/api/dept-work/entries/:id/images` | ☑ |
+| GET | `/api/dept-work/logs` | ☑ |
+| POST | `/api/dept-work/logs` | ☑ |
+| PUT | `/api/dept-work/logs/:id` | ☑ |
+| DELETE | `/api/dept-work/logs/:id` | ☑ |
+| GET | `/api/dept-work/capacity` | ☑ |
 
 ### Đề xuất / Phê duyệt — GĐ5 (`approvalRoutes.js`, 32)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/approvals/user-options` | ☐ |
-| GET | `/api/approvals/form-options` | ☐ |
-| GET | `/api/approvals/forms/:id/schema` | ☐ |
-| GET | `/api/approvals/forms/:id/preview-chain` | ☐ |
-| GET | `/api/approvals/forms` | ☐ |
-| POST | `/api/approvals/forms` | ☐ |
-| GET | `/api/approvals/forms/:id` | ☐ |
+| GET | `/api/approvals/user-options` | ☑ |
+| GET | `/api/approvals/form-options` | ☑ |
+| GET | `/api/approvals/forms/:id/schema` | ☑ |
+| GET | `/api/approvals/forms/:id/preview-chain` | ☑ |
+| GET | `/api/approvals/forms` | ☑ |
+| POST | `/api/approvals/forms` | ☑ |
+| GET | `/api/approvals/forms/:id` | ☑ |
 | GET | `/api/approvals/forms/:id/export` | ⛔ Excel — không làm |
-| PUT | `/api/approvals/forms/:id` | ☐ |
-| DELETE | `/api/approvals/forms/:id` | ☐ |
-| PUT | `/api/approvals/forms/:id/fields` | ☐ |
-| PUT | `/api/approvals/forms/:id/steps` | ☐ |
-| PUT | `/api/approvals/forms/:id/followers` | ☐ |
-| PUT | `/api/approvals/forms/:id/departments` | ☐ |
-| GET | `/api/approvals/requests/my` | ☐ |
-| GET | `/api/approvals/requests/inbox` | ☐ |
-| GET | `/api/approvals/requests/upcoming` | ☐ |
-| GET | `/api/approvals/requests/following` | ☐ |
-| GET | `/api/approvals/requests/all` | ☐ |
-| POST | `/api/approvals/requests` | ☐ |
-| GET | `/api/approvals/requests/:id` | ☐ |
-| PUT | `/api/approvals/requests/:id` | ☐ |
-| DELETE | `/api/approvals/requests/:id` | ☐ |
-| POST | `/api/approvals/requests/:id/submit` | ☐ |
-| POST | `/api/approvals/requests/:id/cancel` | ☐ |
-| POST | `/api/approvals/requests/:id/approve` | ☐ |
-| POST | `/api/approvals/requests/:id/reject` | ☐ |
-| POST | `/api/approvals/requests/:id/admin-delete` | ☐ |
-| POST | `/api/approvals/requests/:id/restore` | ☐ |
-| GET | `/api/approvals/requests/:requestId/attachments` | ☐ |
-| POST | `/api/approvals/requests/:requestId/attachments` | ☐ |
-| DELETE | `/api/approvals/request-attachments/:id` | ☐ |
+| PUT | `/api/approvals/forms/:id` | ☑ |
+| DELETE | `/api/approvals/forms/:id` | ☑ |
+| PUT | `/api/approvals/forms/:id/fields` | ☑ |
+| PUT | `/api/approvals/forms/:id/steps` | ☑ |
+| PUT | `/api/approvals/forms/:id/followers` | ☑ |
+| PUT | `/api/approvals/forms/:id/departments` | ☑ |
+| GET | `/api/approvals/requests/my` | ☑ |
+| GET | `/api/approvals/requests/inbox` | ☑ |
+| GET | `/api/approvals/requests/upcoming` | ☑ |
+| GET | `/api/approvals/requests/following` | ☑ |
+| GET | `/api/approvals/requests/all` | ☑ |
+| POST | `/api/approvals/requests` | ☑ |
+| GET | `/api/approvals/requests/:id` | ☑ |
+| PUT | `/api/approvals/requests/:id` | ☑ |
+| DELETE | `/api/approvals/requests/:id` | ☑ |
+| POST | `/api/approvals/requests/:id/submit` | ☑ |
+| POST | `/api/approvals/requests/:id/cancel` | ☑ |
+| POST | `/api/approvals/requests/:id/approve` | ☑ |
+| POST | `/api/approvals/requests/:id/reject` | ☑ |
+| POST | `/api/approvals/requests/:id/admin-delete` | ☑ |
+| POST | `/api/approvals/requests/:id/restore` | ☑ |
+| GET | `/api/approvals/requests/:requestId/attachments` | ☑ |
+| POST | `/api/approvals/requests/:requestId/attachments` | ☑ |
+| DELETE | `/api/approvals/request-attachments/:id` | ☑ |
 
 ### Đấu thầu — GĐ5 (`tenderRoutes.js`, 61)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/tender/members` | ☐ |
-| GET | `/api/tender/my` | ◐ (dashboard Đấu thầu dùng; màn module ở GĐ5) |
-| GET | `/api/tender/reports` | ☐ |
-| GET | `/api/tender/checklist-template` | ☐ |
-| POST | `/api/tender/checklist-template` | ☐ |
-| PUT | `/api/tender/checklist-template/:itemId` | ☐ |
-| DELETE | `/api/tender/checklist-template/:itemId` | ☐ |
-| GET | `/api/tender` | ◐ (dashboard Đấu thầu dùng; màn module ở GĐ5) |
-| POST | `/api/tender` | ☐ |
-| GET | `/api/tender/:id` | ☐ |
-| PUT | `/api/tender/:id` | ☐ |
-| DELETE | `/api/tender/:id` | ☐ |
-| PUT | `/api/tender/:id/status` | ☐ |
-| GET | `/api/tender/:id/activity` | ☐ |
-| GET | `/api/tender/:id/lots` | ☐ |
-| POST | `/api/tender/:id/lots` | ☐ |
-| PUT | `/api/tender/lots/:lotId` | ☐ |
-| DELETE | `/api/tender/lots/:lotId` | ☐ |
-| POST | `/api/tender/lots/:lotId/bidders` | ☐ |
-| PUT | `/api/tender/bidders/:bidderId` | ☐ |
-| DELETE | `/api/tender/bidders/:bidderId` | ☐ |
-| GET | `/api/tender/:id/checklist` | ☐ |
-| POST | `/api/tender/:id/checklist/apply-template` | ☐ |
-| POST | `/api/tender/:id/checklist` | ☐ |
-| PUT | `/api/tender/checklist/:itemId` | ☐ |
-| PUT | `/api/tender/checklist/:itemId/status` | ☐ |
-| DELETE | `/api/tender/checklist/:itemId` | ☐ |
-| GET | `/api/tender/checklist/:itemId/entries` | ☐ |
-| POST | `/api/tender/checklist/:itemId/entries` | ☐ |
-| POST | `/api/tender/checklist-entries/:id/images` | ☐ |
-| DELETE | `/api/tender/checklist-entries/:id` | ☐ |
-| GET | `/api/tender/my-task/:itemId` | ☐ |
-| GET | `/api/tender/my-task/:itemId/docs/folders` | ☐ |
-| POST | `/api/tender/my-task/:itemId/docs/folders` | ☐ |
-| GET | `/api/tender/my-task/:itemId/docs/files` | ☐ |
-| POST | `/api/tender/my-task/:itemId/docs/files/upload` | ☐ |
-| GET | `/api/tender/my-task/:itemId/invitation/folders` | ☐ |
-| GET | `/api/tender/my-task/:itemId/invitation/files` | ☐ |
-| GET | `/api/tender/checklist/:itemId/docs/folders` | ☐ |
-| POST | `/api/tender/checklist/:itemId/docs/folders` | ☐ |
-| GET | `/api/tender/checklist/:itemId/docs/files` | ☐ |
-| POST | `/api/tender/checklist/:itemId/docs/files/upload` | ☐ |
-| GET | `/api/tenders/:tenderId/folders` | ☐ |
-| POST | `/api/tenders/:tenderId/folders` | ☐ |
-| GET | `/api/tenders/:tenderId/files` | ☐ |
-| POST | `/api/tenders/:tenderId/files/upload` | ☐ |
-| GET | `/api/tender/:id/summary` | ☐ |
-| POST | `/api/tender/:id/summary` | ☐ |
-| DELETE | `/api/tender/summary/:id` | ☐ |
-| GET | `/api/tender/:id/review` | ☐ |
-| POST | `/api/tender/checklist/:itemId/review/submit` | ☐ |
-| POST | `/api/tender/checklist/:itemId/review/decide` | ☐ |
-| POST | `/api/tender/checklist/:itemId/review/reopen` | ☐ |
-| PUT | `/api/tender/checklist/file/:fileId/review-exclude` | ☐ |
-| PUT | `/api/tender/checklist/folder/:folderId/review-exclude` | ☐ |
-| POST | `/api/tender/checklist/:itemId/review/replacement` | ☐ |
-| DELETE | `/api/tender/checklist/file/:fileId/replacement` | ☐ |
-| GET | `/api/tender-files/attachment/:id/view` | ☐ |
-| GET | `/api/tender-files/attachment/:id/download` | ☐ |
-| GET | `/api/tender-files/summary/:id/view` | ☐ |
-| GET | `/api/tender-files/summary/:id/download` | ☐ |
+| GET | `/api/tender/members` | ☑ |
+| GET | `/api/tender/my` | ☑ |
+| GET | `/api/tender/reports` | ☑ |
+| GET | `/api/tender/checklist-template` | ☑ |
+| POST | `/api/tender/checklist-template` | ☑ |
+| PUT | `/api/tender/checklist-template/:itemId` | ☑ |
+| DELETE | `/api/tender/checklist-template/:itemId` | ☑ |
+| GET | `/api/tender` | ☑ |
+| POST | `/api/tender` | ☑ |
+| GET | `/api/tender/:id` | ☑ |
+| PUT | `/api/tender/:id` | ☑ |
+| DELETE | `/api/tender/:id` | ⛔ (web không có nút xóa gói thầu) |
+| PUT | `/api/tender/:id/status` | ☑ |
+| GET | `/api/tender/:id/activity` | ☑ |
+| GET | `/api/tender/:id/lots` | ☑ |
+| POST | `/api/tender/:id/lots` | ☑ |
+| PUT | `/api/tender/lots/:lotId` | ☑ |
+| DELETE | `/api/tender/lots/:lotId` | ☑ |
+| POST | `/api/tender/lots/:lotId/bidders` | ☑ |
+| PUT | `/api/tender/bidders/:bidderId` | ☑ |
+| DELETE | `/api/tender/bidders/:bidderId` | ☑ |
+| GET | `/api/tender/:id/checklist` | ☑ |
+| POST | `/api/tender/:id/checklist/apply-template` | ☑ |
+| POST | `/api/tender/:id/checklist` | ☑ |
+| PUT | `/api/tender/checklist/:itemId` | ☑ |
+| PUT | `/api/tender/checklist/:itemId/status` | ☑ |
+| DELETE | `/api/tender/checklist/:itemId` | ☑ |
+| GET | `/api/tender/checklist/:itemId/entries` | ☑ |
+| POST | `/api/tender/checklist/:itemId/entries` | ☑ |
+| POST | `/api/tender/checklist-entries/:id/images` | ☑ |
+| DELETE | `/api/tender/checklist-entries/:id` | ☑ |
+| GET | `/api/tender/my-task/:itemId` | ☑ |
+| GET | `/api/tender/my-task/:itemId/docs/folders` | ☑ |
+| POST | `/api/tender/my-task/:itemId/docs/folders` | ☑ |
+| GET | `/api/tender/my-task/:itemId/docs/files` | ☑ |
+| POST | `/api/tender/my-task/:itemId/docs/files/upload` | ☑ |
+| GET | `/api/tender/my-task/:itemId/invitation/folders` | ☑ |
+| GET | `/api/tender/my-task/:itemId/invitation/files` | ☑ |
+| GET | `/api/tender/checklist/:itemId/docs/folders` | ☑ |
+| POST | `/api/tender/checklist/:itemId/docs/folders` | ☑ |
+| GET | `/api/tender/checklist/:itemId/docs/files` | ☑ |
+| POST | `/api/tender/checklist/:itemId/docs/files/upload` | ☑ |
+| GET | `/api/tenders/:tenderId/folders` | ☑ |
+| POST | `/api/tenders/:tenderId/folders` | ☑ |
+| GET | `/api/tenders/:tenderId/files` | ☑ |
+| POST | `/api/tenders/:tenderId/files/upload` | ☑ |
+| GET | `/api/tender/:id/summary` | ⛔ (TenderSummaryTab không được web gắn vào màn nào) |
+| POST | `/api/tender/:id/summary` | ⛔ (TenderSummaryTab không được web gắn vào màn nào) |
+| DELETE | `/api/tender/summary/:id` | ⛔ (TenderSummaryTab không được web gắn vào màn nào) |
+| GET | `/api/tender/:id/review` | ☑ |
+| POST | `/api/tender/checklist/:itemId/review/submit` | ☑ |
+| POST | `/api/tender/checklist/:itemId/review/decide` | ☑ |
+| POST | `/api/tender/checklist/:itemId/review/reopen` | ☑ |
+| PUT | `/api/tender/checklist/file/:fileId/review-exclude` | ☑ |
+| PUT | `/api/tender/checklist/folder/:folderId/review-exclude` | ☑ |
+| POST | `/api/tender/checklist/:itemId/review/replacement` | ☑ |
+| DELETE | `/api/tender/checklist/file/:fileId/replacement` | ☑ |
+| GET | `/api/tender-files/attachment/:id/view` | ⛔ (chỉ TenderSummaryTab/TenderFilePreview dùng — web không gắn) |
+| GET | `/api/tender-files/attachment/:id/download` | ⛔ (chỉ TenderSummaryTab/TenderFilePreview dùng — web không gắn) |
+| GET | `/api/tender-files/summary/:id/view` | ⛔ (chỉ TenderSummaryTab/TenderFilePreview dùng — web không gắn) |
+| GET | `/api/tender-files/summary/:id/download` | ⛔ (chỉ TenderSummaryTab/TenderFilePreview dùng — web không gắn) |
 
 ### Phân quyền — GĐ7 (`permissionRoutes.js`, 13)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/permissions/catalog` | ☐ |
-| GET | `/api/permissions/for-page` | ☐ |
-| GET | `/api/permissions/global-matrix` | ☐ |
-| PUT | `/api/permissions/global-matrix` | ☐ |
-| GET | `/api/permissions/department-matrix` | ☐ |
-| PUT | `/api/permissions/department-matrix` | ☐ |
-| GET | `/api/permissions/position-members` | ☐ |
-| POST | `/api/permissions/position-members` | ☐ |
-| DELETE | `/api/permissions/position-members` | ☐ |
-| GET | `/api/permissions/contract-matrix` | ☐ |
-| PUT | `/api/permissions/contract-matrix` | ☐ |
-| GET | `/api/permissions/user-overrides` | ☐ |
-| PUT | `/api/permissions/user-overrides` | ☐ |
+| GET | `/api/permissions/catalog` | ☑ |
+| GET | `/api/permissions/for-page` | ⛔ (panel Ctrl+Shift+Q theo trang — app dùng trang Phân quyền đầy đủ) |
+| GET | `/api/permissions/global-matrix` | ☑ |
+| PUT | `/api/permissions/global-matrix` | ☑ |
+| GET | `/api/permissions/department-matrix` | ☑ |
+| PUT | `/api/permissions/department-matrix` | ☑ |
+| GET | `/api/permissions/position-members` | ☑ |
+| POST | `/api/permissions/position-members` | ☑ |
+| DELETE | `/api/permissions/position-members` | ☑ |
+| GET | `/api/permissions/contract-matrix` | ☑ |
+| PUT | `/api/permissions/contract-matrix` | ☑ |
+| GET | `/api/permissions/user-overrides` | ☑ |
+| PUT | `/api/permissions/user-overrides` | ☑ |
 
 ### Nhật ký thay đổi — GĐ7 (`auditRoutes.js`, 4)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/audit/changes` | ☐ |
-| GET | `/api/audit/options` | ☐ |
-| GET | `/api/audit/contract/:contractId` | ☐ |
-| GET | `/api/audit/row/:tableName/:rowId` | ☐ |
+| GET | `/api/audit/changes` | ☑ |
+| GET | `/api/audit/options` | ☑ |
+| GET | `/api/audit/contract/:contractId` | ⛔ (web không gắn) |
+| GET | `/api/audit/row/:tableName/:rowId` | ⛔ (công cụ phím tắt Ctrl+Shift+H của web) |
 
 ### Chẩn đoán hiệu năng — GĐ7 (`cacheHintRoutes.js`, 5)
 
 | Method | Path | Trạng thái |
 |---|---|---|
-| GET | `/api/admin/cache-hints` | ☐ |
-| POST | `/api/admin/cache-hints/reset` | ☐ |
-| POST | `/api/admin/cache/flush` | ☐ |
-| GET | `/api/admin/slow-queries` | ☐ |
-| GET | `/api/admin/system-health` | ☐ |
+| GET | `/api/admin/cache-hints` | ☑ |
+| POST | `/api/admin/cache-hints/reset` | ☑ |
+| POST | `/api/admin/cache/flush` | ☑ |
+| GET | `/api/admin/slow-queries` | ☑ |
+| GET | `/api/admin/system-health` | ☑ |

@@ -207,6 +207,7 @@ class _SerialViewState extends ConsumerState<SerialView> {
             ],
           ),
         ),
+        titleLabel: 'Serial',
         title: (r) => '${r['serial_no']}',
         subtitle: (r) => [
           r['eqName'],

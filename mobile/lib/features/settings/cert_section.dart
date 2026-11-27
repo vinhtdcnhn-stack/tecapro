@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/brand/brand.dart';
 import '../../core/security/mtls.dart';
+import '../../core/version/version_gate.dart';
 
 final mtlsStoreProvider = Provider<MtlsStore>((ref) => MtlsStore(ref.watch(secureStorageProvider)));
 
@@ -27,6 +29,8 @@ class CertSection extends ConsumerWidget {
       await ref.read(mtlsStoreProvider).save(bytes, password, file.name);
       ref.invalidate(_certNameProvider);
       ref.invalidate(dioProvider); // dựng lại HttpClient với chứng chỉ mới
+      ref.invalidate(brandProvider); // nạp lại logo/màu + kiểm tra phiên bản qua kết nối mới
+      ref.invalidate(needsUpdateProvider);
       if (context.mounted) _snack(context, 'Đã nạp chứng chỉ ${file.name}.');
     } on TlsException catch (_) {
       if (context.mounted) _snack(context, 'Sai mật khẩu hoặc file không phải chứng chỉ .p12.');
@@ -39,6 +43,8 @@ class CertSection extends ConsumerWidget {
     await ref.read(mtlsStoreProvider).remove();
     ref.invalidate(_certNameProvider);
     ref.invalidate(dioProvider);
+    ref.invalidate(brandProvider); // nạp lại logo/màu + kiểm tra phiên bản qua kết nối mới
+    ref.invalidate(needsUpdateProvider);
     if (context.mounted) _snack(context, 'Đã gỡ chứng chỉ.');
   }
 
@@ -76,7 +82,11 @@ class CertSection extends ConsumerWidget {
           children: [
             Text('Chứng chỉ máy khách', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(name == null ? 'Chưa nạp. Chỉ cần khi máy chủ của công ty yêu cầu chứng chỉ (file .p12 do quản trị cấp).' : 'Đang dùng: $name'),
+            Text(
+              name == null
+                  ? 'Chưa nạp. Máy chủ công ty yêu cầu chứng chỉ (file .p12 do quản trị cấp) — nạp trước rồi mới đăng nhập được.'
+                  : 'Đang dùng: $name',
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

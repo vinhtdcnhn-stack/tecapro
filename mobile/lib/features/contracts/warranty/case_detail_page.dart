@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../help/help_panel.dart' show HelpButton;
+
 import '../../../core/api/api_client.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/adaptive_table.dart';
@@ -97,7 +99,10 @@ class CaseDetailPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('${c['case_no'] ?? 'Case'}'),
-        actions: [if (canCase) IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Sửa', onPressed: edit)],
+        actions: [
+          const HelpButton(pageId: 'contract-warranty'),
+          if (canCase) IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Sửa', onPressed: edit),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => reloadAll(),

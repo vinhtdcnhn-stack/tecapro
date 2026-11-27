@@ -6,6 +6,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/brand/brand.dart';
 import '../../core/live/live_counts.dart';
 import '../../core/ui/responsive.dart';
+import '../help/help_panel.dart';
 import 'nav_items.dart';
 
 /// Khung chung sau đăng nhập: điện thoại → thanh điều hướng đáy; tablet → NavigationRail
@@ -72,7 +73,15 @@ class AppShell extends ConsumerWidget {
               },
             ),
       title: Text(title),
-      actions: [IconButton(tooltip: 'Cài đặt', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.go('/cai-dat'))],
+      actions: [
+        IconButton(
+          tooltip: 'Hướng dẫn sử dụng',
+          icon: const Icon(Icons.help_outline),
+          // Lấy URI đầy đủ (kèm ?tab=) để mở đúng trang hướng dẫn của tab đang xem.
+          onPressed: () => showHelpPanel(context, GoRouter.of(context).routerDelegate.currentConfiguration.uri),
+        ),
+        IconButton(tooltip: 'Cài đặt', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.go('/cai-dat')),
+      ],
     );
 
     if (isTablet(context)) {
@@ -80,11 +89,21 @@ class AppShell extends ConsumerWidget {
         appBar: appBar,
         body: Row(
           children: [
-            NavigationRail(
-              selectedIndex: selected >= 0 ? selected : null,
-              labelType: NavigationRailLabelType.all,
-              onDestinationSelected: (i) => _go(context, items[i]),
-              destinations: [for (final i in items) NavigationRailDestination(icon: icon(i), label: Text(i.label))],
+            // Cuộn được khi chiều cao thiếu (bàn phím mở / tablet ngang) — tránh tràn rail.
+            LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight),
+                  child: IntrinsicHeight(
+                    child: NavigationRail(
+                      selectedIndex: selected >= 0 ? selected : null,
+                      labelType: NavigationRailLabelType.all,
+                      onDestinationSelected: (i) => _go(context, items[i]),
+                      destinations: [for (final i in items) NavigationRailDestination(icon: icon(i), label: Text(i.label))],
+                    ),
+                  ),
+                ),
+              ),
             ),
             const VerticalDivider(width: 1),
             Expanded(child: child),

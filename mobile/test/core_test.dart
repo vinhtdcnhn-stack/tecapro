@@ -38,6 +38,7 @@ void main() {
   test('normalizeServerUrl', () {
     expect(normalizeServerUrl(' cnhn.tecapro.com.vn/ '), 'https://cnhn.tecapro.com.vn');
     expect(normalizeServerUrl('http://10.0.2.2:5174'), 'http://10.0.2.2:5174');
+    expect(normalizeServerUrl(kDefaultServer), 'https://cnhn.tecapro.com.vn');
   });
 
   test('AppUser: role chuỗi "1" là admin, quyền theo danh sách', () {

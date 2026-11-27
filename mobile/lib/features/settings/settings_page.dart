@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/config/server_config.dart';
 import '../../core/push/push_service.dart';
+import 'account_section.dart';
 import 'cert_section.dart';
 
 final _appVersionProvider = FutureProvider<String>((ref) async {
@@ -33,7 +34,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
-    final server = ref.watch(serverConfigProvider) ?? '';
+    final server = ref.watch(serverConfigProvider);
     final pushOn = ref.watch(firebaseReadyProvider);
     final version = ref.watch(_appVersionProvider).value ?? '';
     return ListView(
@@ -47,6 +48,7 @@ class SettingsPage extends ConsumerWidget {
             isThreeLine: user?.positionName != null,
           ),
         ),
+        const AccountSection(),
         Card(
           child: Column(
             children: [

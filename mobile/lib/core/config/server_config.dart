@@ -4,30 +4,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// SharedPreferences nạp sẵn ở main() rồi override vào ProviderScope.
 final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('prefsProvider phải được override ở main()'));
 
-const _kServerKey = 'server.baseUrl';
+/// Máy chủ duy nhất của app (VPS CNHN) — người dùng KHÔNG chọn máy chủ.
+const kDefaultServer = 'https://cnhn.tecapro.com.vn';
 
-/// Địa chỉ server của doanh nghiệp (vd `https://cnhn.tecapro.com.vn`). Cùng một app dùng
-/// cho nhiều doanh nghiệp — mỗi DN một VPS — nên người dùng chọn server lần đầu mở app.
-/// `null` = chưa chọn → router đưa về màn Chọn máy chủ.
-class ServerConfig extends Notifier<String?> {
-  @override
-  String? build() => ref.watch(prefsProvider).getString(_kServerKey);
+/// Chỉ để phát triển/thử: `flutter run --dart-define=QLDA_SERVER=http://10.0.2.2:5174`
+/// (máy ảo Android gọi API chạy trên máy tính). Bản phát hành không truyền → [kDefaultServer].
+const _kServerOverride = String.fromEnvironment('QLDA_SERVER');
 
-  Future<void> set(String baseUrl) async {
-    await ref.read(prefsProvider).setString(_kServerKey, baseUrl);
-    state = baseUrl;
-  }
+/// Base URL máy chủ (không có `/` cuối).
+final serverConfigProvider = Provider<String>((ref) => normalizeServerUrl(_kServerOverride.isEmpty ? kDefaultServer : _kServerOverride));
 
-  Future<void> clear() async {
-    await ref.read(prefsProvider).remove(_kServerKey);
-    state = null;
-  }
-}
-
-final serverConfigProvider = NotifierProvider<ServerConfig, String?>(ServerConfig.new);
-
-/// Chuẩn hóa chuỗi người dùng nhập thành base URL: thêm https:// nếu thiếu, bỏ `/` cuối.
-/// Cho phép http:// khi gõ rõ (dev: `http://10.0.2.2:5174` từ máy ảo Android).
+/// Chuẩn hóa base URL: thêm https:// nếu thiếu, bỏ `/` cuối. Giữ http:// khi ghi rõ (dev).
 String normalizeServerUrl(String input) {
   var s = input.trim();
   if (s.isEmpty) return s;

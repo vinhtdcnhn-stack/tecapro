@@ -13,16 +13,20 @@ import 'warranty_logic.dart';
 
 // ── Linh kiện của một máy (chỉ đọc) ─────────────────────────────────────────────
 class SerialComponentsView extends ConsumerWidget {
-  const SerialComponentsView({super.key, required this.serialId, this.itemName});
+  const SerialComponentsView({super.key, required this.serialId, this.itemName, this.inSide = false});
   final String serialId;
   final String? itemName;
 
+  /// true = serial phía HĐ nhập (`/delivery-serials`).
+  final bool inSide;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final v = ref.watch(serialComponentsProvider(serialId));
+    final path = inSide ? '/delivery-serials/$serialId/components' : '/serials/$serialId/components';
+    final v = ref.watch(serialComponentsProvider(path));
     return AsyncView(
       value: v,
-      onRetry: () => ref.invalidate(serialComponentsProvider(serialId)),
+      onRetry: () => ref.invalidate(serialComponentsProvider(path)),
       data: (d) {
         final comps = [for (final c in (d['components'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
         final groups = <String, List<Json>>{};

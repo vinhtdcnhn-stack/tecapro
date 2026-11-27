@@ -25,7 +25,7 @@ class ApiException implements Exception {
       final tls = '${e.error}'.contains('Handshake') || '${e.error}'.contains('CERTIFICATE');
       return ApiException(
         tls
-            ? 'Không bắt tay TLS được với máy chủ. Kiểm tra chứng chỉ máy khách trong Cài đặt.'
+            ? 'Không bắt tay TLS được với máy chủ. Hãy nạp chứng chỉ máy khách (.p12) ở mục "Chứng chỉ máy khách".'
             : 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.',
       );
     }

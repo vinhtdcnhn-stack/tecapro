@@ -5,7 +5,7 @@ import '../auth/auth_controller.dart';
 import '../config/server_config.dart';
 
 /// URL tuyệt đối tới tệp trên server (`file_path` dạng `/uploads/...` hoặc `/api/files/:id/view`).
-String fileUrl(WidgetRef ref, String path) => path.startsWith('http') ? path : '${ref.read(serverConfigProvider) ?? ''}$path';
+String fileUrl(WidgetRef ref, String path) => path.startsWith('http') ? path : '${ref.read(serverConfigProvider)}$path';
 
 /// Header Bearer cho tệp (ảnh/tài liệu ở `/uploads` và `/api/files` đều sau `requireAuth`).
 Map<String, String> authHeaders(WidgetRef ref) {

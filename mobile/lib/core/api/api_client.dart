@@ -12,7 +12,7 @@ final secureStorageProvider = Provider<FlutterSecureStorage>((ref) => const Flut
 /// từ phiên hiện tại; 401 ở request đã có token → đăng xuất cục bộ (phiên hết hạn / đổi
 /// mật khẩu / nghỉ việc). Dựng lại khi đổi server.
 final dioProvider = Provider<Dio>((ref) {
-  final base = ref.watch(serverConfigProvider) ?? '';
+  final base = ref.watch(serverConfigProvider);
   final dio = Dio(
     BaseOptions(
       baseUrl: '$base/api',

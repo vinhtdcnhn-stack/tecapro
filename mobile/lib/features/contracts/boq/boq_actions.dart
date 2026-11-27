@@ -85,19 +85,21 @@ Future<bool> toggleBoqLock(BuildContext context, WidgetRef ref, String contractI
 Future<bool?> editWarrantyDefault(
   BuildContext context,
   WidgetRef ref, {
-  required String contractId,
+  required String path,
   required List<BienBan> bbList,
   required ({String? bbId, int? months}) value,
 }) {
   return showDialog<bool>(
     context: context,
-    builder: (ctx) => _WarrantyDefaultDialog(contractId: contractId, bbList: bbList, value: value),
+    builder: (ctx) => _WarrantyDefaultDialog(path: path, bbList: bbList, value: value),
   );
 }
 
 class _WarrantyDefaultDialog extends ConsumerStatefulWidget {
-  const _WarrantyDefaultDialog({required this.contractId, required this.bbList, required this.value});
-  final String contractId;
+  const _WarrantyDefaultDialog({required this.path, required this.bbList, required this.value});
+
+  /// `PATCH` endpoint: `/contracts/:id/boq-warranty-default` hoặc `/contract-ins/:id/boq-warranty-default`.
+  final String path;
   final List<BienBan> bbList;
   final ({String? bbId, int? months}) value;
   @override
@@ -169,10 +171,7 @@ class _WarrantyDefaultDialogState extends ConsumerState<_WarrantyDefaultDialog> 
                   try {
                     await ref
                         .read(apiProvider)
-                        .patch<dynamic>(
-                          '/contracts/${widget.contractId}/boq-warranty-default',
-                          data: {'warranty_bb_id': _bb == null ? null : int.tryParse(_bb!), 'warranty_months': m},
-                        );
+                        .patch<dynamic>(widget.path, data: {'warranty_bb_id': _bb == null ? null : int.tryParse(_bb!), 'warranty_months': m});
                     if (context.mounted) Navigator.pop(context, true);
                   } catch (e) {
                     if (context.mounted) {

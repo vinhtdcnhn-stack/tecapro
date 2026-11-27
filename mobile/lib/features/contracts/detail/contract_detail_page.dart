@@ -14,9 +14,11 @@ import '../invoice/invoice_tab.dart';
 import '../guarantee/guarantee_view.dart';
 import '../tasks/tasks_tab.dart';
 import '../warranty/warranty_tab.dart';
+import '../contract_in/cin_list_tab.dart';
 import '../../../core/format/formatters.dart' show toNum;
 import '../boq/boq_data.dart' show bienBanProvider;
 import 'completion.dart';
+import '../../help/help_data.dart' show helpScreenHint;
 import 'contract_info_tab.dart';
 
 /// Một tab chi tiết HĐ bán: id khớp `?tab=` của web (deep link / thông báo đẩy dùng chung).
@@ -74,6 +76,12 @@ class _ContractDetailPageState extends ConsumerState<ContractDetailPage> {
   }
 
   @override
+  void dispose() {
+    helpScreenHint.value = null;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scope = ref.watch(contractScopeProvider(widget.id));
     return AsyncView(
@@ -83,6 +91,7 @@ class _ContractDetailPageState extends ConsumerState<ContractDetailPage> {
         final tabs = contractTabs.where((t) => t.perm == null || s.canView(t.perm!)).toList();
         if (tabs.isEmpty) return const ErrorView(error: 'Bạn không có quyền xem mục nào của hợp đồng này.');
         final cur = tabs.firstWhere((t) => t.id == _tab, orElse: () => tabs.first);
+        helpScreenHint.value = cur.id;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -166,6 +175,7 @@ class _ContractDetailPageState extends ConsumerState<ContractDetailPage> {
     ),
     'contract-tasks' => TasksTab(scope: s, initialTaskId: widget.args.taskId),
     'contract-warranty' => WarrantyTab(scope: s),
+    'purchase-contract-info' => ContractInListTab(scope: s, initialInId: widget.args.inId, initialInTab: widget.args.inTab),
     _ => ComingSoonPage(title: t.label, webPath: '/qlda/${widget.id}?tab=${t.id}'),
   };
 }
