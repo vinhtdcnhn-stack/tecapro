@@ -39,3 +39,9 @@ yarn-error.log*
 # System files
 .DS_Store
 Thumbs.db
+
+# Firebase / FCM (bí mật — không commit)
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist
+*firebase-adminsdk*.json
+fcm-service-account*.json

@@ -7,6 +7,7 @@ import '../../core/config/server_config.dart';
 import '../../core/push/push_service.dart';
 import 'account_section.dart';
 import 'cert_section.dart';
+import 'lock_section.dart';
 
 final _appVersionProvider = FutureProvider<String>((ref) async {
   final i = await PackageInfo.fromPlatform();
@@ -49,6 +50,7 @@ class SettingsPage extends ConsumerWidget {
           ),
         ),
         const AccountSection(),
+        const LockSection(),
         Card(
           child: Column(
             children: [

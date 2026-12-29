@@ -68,6 +68,14 @@ const helpGeneral = HelpGroup(
           'Bấm "Gửi thử" để kiểm tra — nếu Telegram nhận được tin nhắn là đúng — rồi bấm "Lưu".',
           'Muốn ngừng nhận qua Telegram: xoá trống ô rồi bấm "Lưu".',
         ]),
+        HelpSection('Khóa app bằng vân tay / khuôn mặt', [
+          'Vào Cài đặt → bật công tắc "Khóa app bằng vân tay / khuôn mặt". Máy sẽ hỏi vân tay / khuôn mặt một lần để xác nhận rồi mới bật.',
+          'Từ đó, mỗi lần mở app, hoặc quay lại app sau khi rời đi hơn 1 phút, app hiện màn "Ứng dụng đang khóa" và hỏi vân tay / khuôn mặt. Mở khóa xong bạn quay lại đúng màn đang xem.',
+          'Nếu vân tay / khuôn mặt không nhận, bấm tiếp để dùng mã PIN / hình vẽ khóa màn hình của máy.',
+          'Máy chưa cài vân tay, khuôn mặt hay mã khóa màn hình thì không bật được — hãy cài trong Cài đặt của điện thoại trước.',
+          'Quên cách mở khóa: bấm "Đăng xuất" ở màn khóa rồi đăng nhập lại bằng mật khẩu (khóa sẽ tự tắt, bật lại trong Cài đặt nếu muốn).',
+          'Khóa chỉ áp dụng trên máy này; đăng nhập vẫn giữ 7 ngày như cũ.',
+        ]),
         HelpSection('Thông tin khác', [
           'Cài đặt hiện máy chủ đang kết nối, chứng chỉ đang dùng (đổi/gỡ được), trạng thái thông báo đẩy và phiên bản app (gửi kèm khi báo lỗi).',
           'Nếu app báo "cần cập nhật phiên bản mới", hãy cập nhật app để tiếp tục dùng.',

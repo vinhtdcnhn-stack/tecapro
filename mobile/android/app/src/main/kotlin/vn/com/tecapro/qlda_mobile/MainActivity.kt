@@ -1,5 +1,6 @@
 package vn.com.tecapro.qlda_mobile
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity: bắt buộc cho local_auth (hộp thoại vân tay / khuôn mặt).
+class MainActivity : FlutterFragmentActivity()

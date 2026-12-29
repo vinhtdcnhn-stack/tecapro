@@ -6,7 +6,9 @@ import 'core/brand/brand.dart';
 import 'core/live/live_counts.dart';
 import 'core/push/push_service.dart';
 import 'core/router/app_router.dart';
+import 'core/security/app_lock.dart';
 import 'core/version/version_gate.dart';
+import 'features/auth/lock_screen.dart';
 
 class QldaApp extends ConsumerStatefulWidget {
   const QldaApp({super.key});
@@ -38,10 +40,13 @@ class _QldaAppState extends ConsumerState<QldaApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final live = ref.read(liveCountsProvider.notifier);
+    final lock = ref.read(appLockProvider.notifier);
     if (state == AppLifecycleState.resumed) {
+      lock.onResume();
       ref.read(authControllerProvider.notifier).refreshMe();
       live.resume();
     } else if (state == AppLifecycleState.paused) {
+      lock.onBackground();
       live.pause();
     }
   }
@@ -50,6 +55,12 @@ class _QldaAppState extends ConsumerState<QldaApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final brand = ref.watch(brandProvider).value ?? Brand.fallback;
     final needsUpdate = ref.watch(needsUpdateProvider).value ?? false;
+    final loggedIn = ref.watch(authControllerProvider.select((s) => s.isLoggedIn));
+    final locked = ref.watch(appLockProvider.select((s) => s.locked));
+    // Đăng nhập bằng mật khẩu xong thì không bắt mở khóa vân tay nữa.
+    ref.listen(authControllerProvider.select((s) => s.isLoggedIn), (prev, next) {
+      if (next && prev == false) ref.read(appLockProvider.notifier).markUnlocked();
+    });
     return MaterialApp.router(
       title: brand.name,
       debugShowCheckedModeBanner: false,
@@ -58,7 +69,15 @@ class _QldaAppState extends ConsumerState<QldaApp> with WidgetsBindingObserver {
       locale: const Locale('vi', 'VN'),
       supportedLocales: const [Locale('vi', 'VN'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => needsUpdate ? const _UpdateRequired() : child!,
+      // Màn khóa CHỒNG lên router (không thay) để giữ nguyên màn đang xem sau khi mở khóa.
+      builder: (context, child) => needsUpdate
+          ? const _UpdateRequired()
+          : Stack(
+              children: [
+                child!,
+                if (loggedIn && locked) const Positioned.fill(child: LockScreen()),
+              ],
+            ),
     );
   }
 }

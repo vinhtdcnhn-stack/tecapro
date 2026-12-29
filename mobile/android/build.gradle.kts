@@ -18,6 +18,11 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// Lint "vital" của AGP crash (NoSuchMethodError JavaDocParser) khi quét plugin firebase_core
+// lúc build release — lỗi của công cụ lint, không phải code. Tắt bước này cho mọi module.
+allprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)

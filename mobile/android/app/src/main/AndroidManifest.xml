@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Quét serial (mobile_scanner) -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Khóa app bằng vân tay / khuôn mặt (local_auth) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- open_filex tự xin quyền đọc media; app chỉ mở tệp trong thư mục cache riêng nên bỏ đi
          (Google Play hạn chế READ_MEDIA_* nếu không thật cần). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
