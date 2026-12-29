@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import {
-  isDeptMember, isHeadOrDeputy, isTaskLeadOrHead, isHeadDeputyOrAssignee,
+  isDeptMember, canViewTask, isHeadOrDeputy, isTaskLeadOrHead, isHeadDeputyOrAssignee,
   isAssigneeOf, isAssignmentHolder, isHandoffRecipient, isLogOwner,
 } from '../middleware/deptWorkAccess.js'
 import {
@@ -24,6 +24,7 @@ import {
 import {
   getLogs, addLog, updateLog, deleteLog, getCapacity,
 } from '../controllers/deptWorkLogController.js'
+import { getStats } from '../controllers/deptWorkStatsController.js'
 
 // Tất cả route đã nằm sau requireAuth (mount trong routes/index.js).
 // Tiền tố /dept-work. Đọc cần là thành viên phòng; ghi cấu hình cần trưởng/phó phòng.
@@ -33,10 +34,11 @@ const router = Router()
 router.get('/dept-work/teams', isDeptMember, getTeams)
 router.get('/dept-work/members', isDeptMember, getMembers)
 
-// Việc: đọc cho mọi thành viên; tạo cho mọi thành viên (controller áp luật NV/head);
+// Việc: nhân viên chỉ đọc việc của mình (getTasks tự lọc, còn lại gác bằng canViewTask), quản lý
+// đọc cả ban; tạo cho mọi thành viên (controller áp luật NV/head);
 // sửa/xóa chỉ head/deputy; đổi trạng thái chỉ nhóm trưởng/head.
 router.get('/dept-work/tasks', isDeptMember, getTasks)
-router.get('/dept-work/tasks/:id', isDeptMember, getTask)
+router.get('/dept-work/tasks/:id', canViewTask('id'), getTask)
 router.post('/dept-work/tasks', isDeptMember, createTask)
 router.put('/dept-work/tasks/:id', isHeadOrDeputy, updateTask)
 router.put('/dept-work/tasks/:id/status', isTaskLeadOrHead('id'), updateTaskStatus)
@@ -46,7 +48,7 @@ router.post('/dept-work/tasks/:id/completion/reject',  isDeptMember, rejectCompl
 router.delete('/dept-work/tasks/:id', isHeadOrDeputy, deleteTask)
 
 // Đính kèm tệp cho việc (guard ĐẶT TRƯỚC multer để request không có quyền không ghi file ra đĩa).
-router.get('/dept-work/tasks/:taskId/attachments', isDeptMember, getAttachments)
+router.get('/dept-work/tasks/:taskId/attachments', canViewTask('taskId'), getAttachments)
 router.post('/dept-work/tasks/:taskId/attachments', isHeadDeputyOrAssignee('taskId'), upload.single('file'), uploadAttachment)
 router.delete('/dept-work/task-attachments/:id', isDeptMember, deleteAttachment)
 
@@ -61,9 +63,9 @@ router.post('/dept-work/tasks/:id/escalate-resolve', isHeadOrDeputy, escalateRes
 router.get('/dept-work/unread-count', isDeptMember, getUnreadCount)
 
 // Dòng thời gian trao đổi của việc (báo cáo/chỉ đạo/quyết định/trao đổi):
-// đọc cho mọi thành viên (tự ghi mốc đã đọc); thêm/xóa gác theo vai trò trong controller.
-router.get('/dept-work/tasks/:taskId/entries', isDeptMember, getEntries)
-router.post('/dept-work/tasks/:taskId/entries', isDeptMember, addEntry)
+// đọc/đăng cần xem được việc (đọc tự ghi mốc đã đọc); thêm/xóa gác theo vai trò trong controller.
+router.get('/dept-work/tasks/:taskId/entries', canViewTask('taskId'), getEntries)
+router.post('/dept-work/tasks/:taskId/entries', canViewTask('taskId'), addEntry)
 router.delete('/dept-work/entries/:id', isDeptMember, deleteEntry)
 // Đính ảnh cho một mục dòng thời gian (quyền gác trong controller theo tác giả/trưởng-phó).
 router.post('/dept-work/entries/:id/images', isDeptMember, uploadEntryImage.single('image'), addEntryImage)
@@ -74,5 +76,7 @@ router.post('/dept-work/logs', isDeptMember, addLog)
 router.put('/dept-work/logs/:id', isLogOwner('id'), updateLog)
 router.delete('/dept-work/logs/:id', isLogOwner('id'), deleteLog)
 router.get('/dept-work/capacity', isDeptMember, getCapacity)
+// Thống kê số việc theo năm (cả ban + từng người) — chỉ quản lý.
+router.get('/dept-work/stats', isHeadOrDeputy, getStats)
 
 export default router

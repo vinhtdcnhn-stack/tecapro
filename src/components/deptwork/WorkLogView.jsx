@@ -127,6 +127,9 @@ export default function WorkLogView({ currentUser, members = [], canManage }) {
       <Field label="Công việc liên quan (tùy chọn)">
         <select value={form.task_id || ''} onChange={e => setForm(f => ({ ...f, task_id: e.target.value }))}>
           <option value="">— Không gắn việc —</option>
+          {/* Nhật ký cũ gắn việc nay không còn quyền xem: vẫn hiện để không mất liên kết */}
+          {form.task_id && form.task_title && !tasks.some(t => String(t.id) === String(form.task_id))
+            && <option value={form.task_id}>{form.task_title}</option>}
           {tasks.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
         </select>
       </Field>
@@ -178,7 +181,7 @@ export default function WorkLogView({ currentUser, members = [], canManage }) {
       ) : isMobile ? (
         <div className="dw-log-cards">
           {logs.map(l => (
-            <div key={l.id} className="dw-log-card" onClick={() => isOwnView && setForm({ id: l.id, log_date: l.log_date?.slice(0, 10), task_id: l.task_id || '', description: l.description, shifts: l.shifts || [] })} {...getRowProps(l)}>
+            <div key={l.id} className="dw-log-card" onClick={() => isOwnView && setForm({ id: l.id, log_date: l.log_date?.slice(0, 10), task_id: l.task_id || '', task_title: l.task_title, description: l.description, shifts: l.shifts || [] })} {...getRowProps(l)}>
               <div className="dw-log-card-top">
                 <span>{fmtDate(l.log_date)}</span>
                 <strong>{shiftLabels(l.shifts) || `${Number(l.effort_hours).toFixed(1)}h`}</strong>
@@ -202,7 +205,7 @@ export default function WorkLogView({ currentUser, members = [], canManage }) {
                 <td>{shiftLabels(l.shifts) || '—'}</td>
                 <td className="num">{Number(l.effort_hours).toFixed(1)}</td>
                 {isOwnView && (
-                  <td><button className="dw-act-btn dw-log-edit" onClick={() => setForm({ id: l.id, log_date: l.log_date?.slice(0, 10), task_id: l.task_id || '', description: l.description, shifts: l.shifts || [] })}>Sửa</button></td>
+                  <td><button className="dw-act-btn dw-log-edit" onClick={() => setForm({ id: l.id, log_date: l.log_date?.slice(0, 10), task_id: l.task_id || '', task_title: l.task_title, description: l.description, shifts: l.shifts || [] })}>Sửa</button></td>
                 )}
               </tr>
             ))}

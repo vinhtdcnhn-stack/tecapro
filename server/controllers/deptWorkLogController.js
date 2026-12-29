@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { DEPT_KT_CO_DIEN, userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
+import { DEPT_KT_CO_DIEN, userIsHeadOrDeputy, userCanViewTask } from '../middleware/deptWorkAccess.js'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Nhật ký công việc hằng ngày (dept_work_log) + báo cáo năng lực (capacity).
@@ -36,6 +36,14 @@ async function shiftClashError(userId, logDate, shifts, excludeId = null) {
   const dup = shifts.filter(s => taken.has(s)).map(s => SHIFT_LABELS[s] || s)
   return `Khung giờ "${dup.join(', ')}" trong ngày đã có nhật ký khác. `
        + 'Nhiều việc trong cùng một buổi phải ghi chung vào một mô tả công việc.'
+}
+
+// Nhật ký chỉ được gắn vào việc mình xem được — nếu không, gắn bừa một id rồi đọc lại nhật ký
+// sẽ lộ tên việc của người khác. Trả về message lỗi hoặc null.
+async function taskLinkError(user, taskId) {
+  if (!taskId) return null
+  if (/^\d+$/.test(String(taskId)) && await userCanViewTask(user, taskId)) return null
+  return 'Công việc liên quan không tồn tại hoặc không phải việc của bạn.'
 }
 
 // Mặc định khoảng ngày = tháng hiện tại nếu thiếu tham số.
@@ -84,6 +92,8 @@ export async function addLog(req, res) {
   if (!description) return res.status(400).json({ error: 'Mô tả công việc không được để trống.' })
   const shifts = parseShifts(b.shifts)
   try {
+    const linkErr = await taskLinkError(req.user, b.task_id)
+    if (linkErr) return res.status(403).json({ error: linkErr })
     const clash = await shiftClashError(req.user.id, b.log_date, shifts)
     if (clash) return res.status(409).json({ error: clash })
     const { rows } = await pool.query(
@@ -112,6 +122,14 @@ export async function updateLog(req, res) {
   // shifts gửi lên thì cập nhật cả buổi lẫn giờ công; không gửi thì giữ nguyên.
   const shifts = b.shifts !== undefined ? parseShifts(b.shifts) : null
   try {
+    // Nhật ký cũ gắn việc nay không còn quyền xem: giữ nguyên liên kết thì vẫn cho lưu.
+    if (b.task_id) {
+      const { rows: old } = await pool.query('SELECT task_id FROM dept_work_log WHERE id = $1', [id])
+      if (String(old[0]?.task_id) !== String(b.task_id)) {
+        const linkErr = await taskLinkError(req.user, b.task_id)
+        if (linkErr) return res.status(403).json({ error: linkErr })
+      }
+    }
     if (shifts) {
       // Ngày hiệu lực: ưu tiên ngày mới gửi lên, không có thì lấy ngày hiện tại của dòng.
       let logDate = b.log_date

@@ -4,6 +4,7 @@ import MobileEditSheet, { Field } from '../contracts/MobileEditSheet'
 import useIsMobile from '../contracts/useIsMobile'
 import DateInput from '../contracts/DateInput'
 import { API, API_BASE } from '../../config/api'
+import { todayISO } from '../../lib/dateOnly'
 import { PRIORITIES } from './deptWorkUtils'
 
 const fmtSize = (b) => !b ? '' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`
@@ -24,7 +25,9 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
     instructions: task?.instructions ?? '',
     team_id:      task?.team_id      ?? '',
     priority:     task?.priority     ?? 'Bình thường',
+    start_date:   task?.start_date?.slice(0, 10) ?? todayISO(),
     due_date:     task?.due_date?.slice(0, 10) ?? '',
+    task_code:    task?.task_code    ?? '',
     origin:       task?.origin       ?? (canManage ? 'internal' : 'customer'),
     customer_name:    task?.customer_name    ?? '',
     customer_contact: task?.customer_contact ?? '',
@@ -72,14 +75,25 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
 
   async function handleSubmit() {
     if (!form.title.trim()) { alert('Vui lòng nhập tên công việc.'); return }
+    if (!form.start_date) { alert('Vui lòng chọn ngày bắt đầu.'); return }
+    // Việc cũ có ngày bắt đầu lấy tạm từ ngày tạo, có thể sau thời hạn → chỉ kiểm khi có đổi ngày.
+    const datesChanged = !isEdit || form.start_date !== (task.start_date?.slice(0, 10) ?? '')
+      || form.due_date !== (task.due_date?.slice(0, 10) ?? '')
+    if (datesChanged && form.due_date && form.start_date > form.due_date) {
+      alert('Ngày bắt đầu không được sau thời hạn hoàn thành.'); return
+    }
     const payload = {
+      start_date: form.start_date, task_code: form.task_code,
       title: form.title, description: form.description, instructions: form.instructions,
       team_id: form.team_id || null, priority: form.priority, due_date: form.due_date || null,
       customer_name: form.customer_name, customer_contact: form.customer_contact,
     }
     if (canManage) {
       payload.origin = form.origin
-      payload.assignees = assigneeIds.map(uid => ({ user_id: uid, is_lead: uid === leadId }))
+      // Sửa việc: chỉ gửi người nhận khi có đổi, để không đè lượt chuyển việc vừa diễn ra lúc form đang mở.
+      const assigneesChanged = !isEdit || leadId !== initialLead
+        || assigneeIds.length !== initialAssignees.length || assigneeIds.some(uid => !initialAssignees.includes(uid))
+      if (assigneesChanged) payload.assignees = assigneeIds.map(uid => ({ user_id: uid, is_lead: uid === leadId }))
     }
     setSaving(true)
     const saved = await onSave(payload)   // trả về việc đã lưu (có id) hoặc null
@@ -103,6 +117,9 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
       <Field label="Tên công việc *" className="dw-full">
         <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="Nhập tên công việc..." />
       </Field>
+      <Field label="Mã đầu việc / số gói thầu" className="dw-full">
+        <input value={form.task_code} maxLength={100} onChange={e => set('task_code', e.target.value)} placeholder="Không bắt buộc — nhập để sau này tìm lại cho dễ" />
+      </Field>
       <Field label="Mô tả" className="dw-full">
         <textarea value={form.description} onChange={e => set('description', e.target.value)} placeholder="Mô tả chi tiết..." />
       </Field>
@@ -122,6 +139,9 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
         </select>
       </Field>
 
+      <Field label="Ngày bắt đầu *">
+        <DateInput value={form.start_date} onChange={e => set('start_date', e.target.value)} />
+      </Field>
       <Field label="Thời hạn hoàn thành">
         <DateInput value={form.due_date} onChange={e => set('due_date', e.target.value)} />
       </Field>

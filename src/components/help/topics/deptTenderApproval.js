@@ -13,15 +13,38 @@ export const DEPTWORK_GROUP = {
         {
           heading: 'Màn hình thể hiện gì?',
           items: [
-            'Vào menu Công việc → "Dự án và chuyển giao công nghệ". Cột trái có 3 mục: Bảng công việc, Nhật ký công việc, Năng lực.',
-            '"Bảng công việc" liệt kê các đầu việc của phòng: tên việc, người thực hiện, hạn, trạng thái.',
-            'Bộ lọc trạng thái phía trên: Tất cả / Chờ xử lý / Đang thực hiện / Hoàn thành — bấm để lọc nhanh.',
+            'Vào menu Công việc → "Dự án và chuyển giao công nghệ". Cột trái có các mục: Bảng công việc, Nhật ký công việc, Năng lực; Trưởng/Phó ban và quản trị viên có thêm mục Thống kê.',
+            '"Bảng công việc" liệt kê các đầu việc: mã đầu việc, tên việc, người nhận, ngày bắt đầu, hạn, trạng thái.',
+            'AI XEM ĐƯỢC GÌ: nhân viên chỉ thấy việc đang giao cho mình (kể cả việc vừa được chuyển đến, đang chờ nhận) và việc mình tạo. Trưởng ban, Phó ban và quản trị viên thấy việc của cả ban.',
+            'Dưới ngày bắt đầu có số ngày: "đã N ngày" là việc chưa xong, tính đến hôm nay; "làm trong N ngày" là việc đã xong. Tính cả ngày đầu và ngày cuối.',
+            'Dưới tên việc hiện chỉ đạo/quyết định mới nhất và báo cáo mới nhất, kèm ngày đăng.',
+          ],
+        },
+        {
+          heading: 'Tìm việc',
+          items: [
+            'Gõ vào ô tìm kiếm phía trên bảng: tên việc, mã đầu việc (số gói thầu), tên khách hàng, người nhận hoặc mô tả. Gõ một phần, không cần dấu hay viết hoa.',
+            'Ô tìm kiếm dùng chung với các bộ lọc. Không thấy việc cần tìm thì chọn lại "Tất cả" và "Mọi thời gian".',
+          ],
+        },
+        {
+          heading: 'Lọc việc để làm báo cáo tuần, tháng',
+          items: [
+            'Bốn nút Tất cả / Chờ xử lý / Đang thực hiện / Hoàn thành lọc theo trạng thái.',
+            'Ô "Mọi thời gian" bên cạnh để chọn kỳ: Tuần này, Tuần trước, Tháng này, hoặc "Khoảng ngày…" để tự chọn từ ngày đến ngày. Tuần tính từ thứ Hai đến Chủ nhật.',
+            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ" — đủ để chép vào báo cáo tuần.',
+            'Việc đang chờ xác nhận vẫn nằm ở nhóm đã hoàn thành, có dấu ⏳. Việc Chờ xử lý và việc Hủy không tính vào kỳ.',
+            'Khi xem kỳ đã qua: việc lúc đó đang làm, sau này mới xong, vẫn nằm ở nhóm "Đang thực hiện trong kỳ".',
           ],
         },
         {
           heading: 'Cách thao tác',
           items: [
             'Trưởng phòng/Phó phòng thêm việc và giao cho thành viên; thành viên cập nhật trạng thái việc của mình.',
+            'Khi thêm việc: "Ngày bắt đầu" mặc định là hôm nay và không được sau thời hạn hoàn thành; "Mã đầu việc / số gói thầu" không bắt buộc, nhiều việc được trùng mã.',
+            'Nhân viên tự tạo việc khách hàng thì điền ngày bắt đầu và mã ngay lúc tạo. Tạo xong chỉ Trưởng/Phó ban và quản trị viên sửa được.',
+            'Muốn đổi người nhận hoặc nhóm trưởng: Trưởng/Phó ban bấm "Sửa", tích hoặc bỏ tích ở mục "Giao cho" rồi lưu. Người mới và người bị bỏ đều được báo; người bị bỏ không còn xem được việc đó nữa (trừ khi họ là người tạo việc).',
+            'Việc DÀI HẠN (vài tháng đến cả năm, ví dụ một gói thầu từ chuẩn bị, làm hồ sơ, ký hợp đồng đến thi công): chỉ tạo MỘT đầu việc, rồi mở việc đó và đăng "Báo cáo" vào dòng thời gian mỗi khi có tiến triển. Không tạo việc mới cho từng giai đoạn.',
             'Bấm vào một việc để mở ngăn chi tiết: xem người GIAO việc, hạn hoàn thành, người nhận, trao đổi theo dòng thời gian, đính kèm tệp, xem lịch sử.',
             'Việc có trao đổi mới chưa đọc tô nền hổ phách — đọc xong nền trở lại bình thường.',
           ],
@@ -68,6 +91,29 @@ export const DEPTWORK_GROUP = {
           items: [
             'Bảng tổng hợp KHỐI LƯỢNG VIỆC theo từng người trong phòng: ai đang cầm bao nhiêu việc, tình trạng ra sao.',
             'Trưởng phòng dùng để cân đối — thấy ai quá tải thì san việc, ai trống thì giao thêm.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dw-stats',
+      title: 'Mục "Thống kê"',
+      sections: [
+        {
+          heading: 'Màn hình thể hiện gì?',
+          items: [
+            'Chỉ Trưởng ban, Phó ban và quản trị viên thấy mục này. Chọn NĂM ở phía trên để xem năm đó ban có bao nhiêu đầu việc và mỗi người làm bao nhiêu việc.',
+            'Các ô trên cùng là số của cả ban; bảng bên dưới là số của từng nhân viên.',
+            'Tổng = Đã xong + Đang làm + Chờ xử lý. "Quá hạn" là phần việc chưa xong đã qua hạn, nằm sẵn trong Đang làm và Chờ xử lý.',
+            'Bấm vào một con số để xem danh sách việc tương ứng, bấm tiếp vào tên việc để mở chi tiết.',
+          ],
+        },
+        {
+          heading: 'Cách tính',
+          items: [
+            'Việc được tính vào một năm nếu thời gian làm (từ ngày bắt đầu đến ngày hoàn thành) có chạm năm đó, nên việc kéo dài hai năm được tính ở cả hai năm. Không tính việc Hủy.',
+            'Việc giao nhiều người thì tính cho từng người, còn tổng của ban chỉ đếm một lần. Vì vậy cộng cột nhân viên có thể lớn hơn tổng.',
+            'Năm đã qua tính theo tình trạng cuối năm đó: việc sang năm sau mới xong thì ở năm trước vẫn là "Đang làm".',
           ],
         },
       ],

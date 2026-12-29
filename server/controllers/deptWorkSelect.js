@@ -3,7 +3,8 @@
 export const BASE_SELECT = `
   SELECT
     t.id, t.department_id, t.team_id, tm.name AS team_name, tm.code AS team_code,
-    t.title, t.description, t.instructions, t.priority, t.due_date, t.status,
+    t.title, t.description, t.instructions, t.priority, t.start_date, t.due_date, t.status,
+    t.task_code,
     t.created_by, cb.full_name AS created_by_name, t.completed_at,
     t.completion_pending, t.completion_requested_by, rb.full_name AS completion_requested_by_name,
     t.completion_requested_at, t.completion_approved_by, ab.full_name AS completion_approved_by_name,
@@ -23,6 +24,17 @@ export const BASE_SELECT = `
       ORDER BY le.created_at DESC, le.id DESC
       LIMIT 1
     ) AS latest_directive,
+    (
+      SELECT json_build_object(
+        'entry_type', re.entry_type, 'content', re.content,
+        'author_name', rau.full_name, 'created_at', re.created_at
+      )
+      FROM dept_work_entry re
+      LEFT JOIN app_user rau ON rau.id = re.author_id
+      WHERE re.task_id = t.id AND re.entry_type = 'report'
+      ORDER BY re.created_at DESC, re.id DESC
+      LIMIT 1
+    ) AS latest_report,
     COALESCE((
       SELECT json_agg(json_build_object(
         'id', asg.id, 'assignee_id', asg.assignee_id, 'assignee_name', au.full_name,

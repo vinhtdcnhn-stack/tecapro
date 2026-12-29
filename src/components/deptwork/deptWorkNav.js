@@ -5,4 +5,5 @@ export const DEPTWORK_ITEMS = [
   { label: 'Bảng công việc', section: 'board' },
   { label: 'Nhật ký công việc', section: 'logs' },
   { label: 'Năng lực', section: 'capacity' },
+  { label: 'Thống kê', section: 'stats', manageOnly: true },
 ]

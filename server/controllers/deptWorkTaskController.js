@@ -2,11 +2,15 @@ import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { pool } from '../db.js'
-import { DEPT_KT_CO_DIEN, userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
+import { DEPT_KT_CO_DIEN, userIsHeadOrDeputy, ownTaskSql } from '../middleware/deptWorkAccess.js'
 import { userName, assigneeIds } from '../services/deptWorkNotify.js'
 import { notifyAction, notifyInfo } from '../services/notify.js'
 import { BASE_SELECT } from './deptWorkSelect.js'
 import { deptTaskLink } from '../services/notifyLinks.js'
+import { normalizeAssignees, syncAssignees } from '../services/deptWorkAssignees.js'
+import { bumpLive } from '../services/eventBus.js'
+import { invalidateUserDashboards, invalidateDashboardsForDeptWorkTask } from '../services/cacheKeys.js'
+import { vnToday, parseStartDate, parseTaskCode, dateOrderError } from '../utils/deptWorkFields.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const TASK_UPLOAD_ROOT = path.resolve(__dirname, '..', 'uploads', 'dept-work-tasks')
@@ -48,31 +52,17 @@ async function attachUnread(rows, userId, userRole) {
   return rows
 }
 
-// Chuẩn hóa danh sách người nhận → [{user_id, is_lead, instructions}], đúng MỘT nhóm trưởng.
-function normalizeAssignees(raw, fallbackLeadUserId) {
-  const seen = new Set()
-  const out = []
-  for (const a of Array.isArray(raw) ? raw : []) {
-    const uid = parseInt(a?.user_id ?? a)
-    if (!uid || seen.has(uid)) continue
-    seen.add(uid)
-    out.push({ user_id: uid, is_lead: !!a?.is_lead, instructions: a?.instructions?.trim() || null })
-  }
-  if (!out.length && fallbackLeadUserId) {
-    out.push({ user_id: fallbackLeadUserId, is_lead: true, instructions: null })
-  }
-  let leadIdx = out.findIndex(a => a.is_lead)
-  if (leadIdx === -1) leadIdx = 0
-  out.forEach((a, i) => { a.is_lead = i === leadIdx })
-  return out
-}
-
 export async function getTasks(req, res) {
   try {
     const where = ['t.department_id = $1']
     const params = [DEPT_KT_CO_DIEN]
     const add = (cond, val) => { params.push(val); where.push(cond.replace('$$', `$${params.length}`)) }
 
+    // Nhân viên chỉ nhận việc của mình; trưởng/phó ban + admin nhận việc cả ban.
+    if (!await userIsHeadOrDeputy(req.user.id, req.user.role)) {
+      params.push(req.user.id)
+      where.push(ownTaskSql(`$${params.length}`))
+    }
     if (req.query.team_id)   add('t.team_id = $$', parseInt(req.query.team_id))
     if (req.query.status)    add('t.status = $$', String(req.query.status))
     if (req.query.escalated === 'true') where.push('t.escalated')
@@ -114,6 +104,15 @@ export async function createTask(req, res) {
   const priority = PRIORITIES.has(b.priority) ? b.priority : 'Bình thường'
   const status = STATUSES.has(b.status) ? b.status : 'Chờ xử lý'
 
+  const start = parseStartDate(b.start_date)
+  const code = parseTaskCode(b.task_code)
+  if (start.error || code.error) return res.status(400).json({ error: start.error || code.error })
+  // App cũ không gửi ngày bắt đầu → hôm nay (hoặc bằng thời hạn nếu thời hạn đã qua).
+  const today = vnToday()
+  const startDate = start.value ?? (b.due_date && b.due_date < today ? b.due_date : today)
+  const orderErr = dateOrderError(startDate, b.due_date)
+  if (orderErr) return res.status(400).json({ error: orderErr })
+
   // Áp luật theo vai trò người tạo.
   const isHead = await userIsHeadOrDeputy(req.user.id, req.user.role)
   let origin, assignees
@@ -131,11 +130,12 @@ export async function createTask(req, res) {
     const ins = await client.query(
       `INSERT INTO dept_work_task
          (department_id, team_id, title, description, instructions, priority, due_date,
-          status, created_by, origin, customer_name, customer_contact)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+          status, created_by, origin, customer_name, customer_contact, start_date, task_code)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
       [DEPT_KT_CO_DIEN, b.team_id || null, b.title.trim(), b.description?.trim() || null,
        b.instructions?.trim() || null, priority, b.due_date || null, status, req.user.id,
-       origin, b.customer_name?.trim() || null, b.customer_contact?.trim() || null],
+       origin, b.customer_name?.trim() || null, b.customer_contact?.trim() || null,
+       startDate, code.value ?? null],
     )
     const taskId = ins.rows[0].id
     for (const a of assignees) {
@@ -169,40 +169,84 @@ export async function updateTask(req, res) {
   const b = req.body || {}
   if (!b.title?.trim()) return res.status(400).json({ error: 'Tên công việc không được để trống.' })
   const priority = PRIORITIES.has(b.priority) ? b.priority : 'Bình thường'
-  const status = STATUSES.has(b.status) ? b.status : 'Chờ xử lý'
+  const start = parseStartDate(b.start_date)
+  const code = parseTaskCode(b.task_code)
+  if (start.error || code.error) return res.status(400).json({ error: start.error || code.error })
+  let client
   try {
     // Lấy trạng thái + người tạo cũ để so sánh và báo người liên quan.
-    const prev = await pool.query('SELECT status, created_by FROM dept_work_task WHERE id = $1', [id])
+    const prev = await pool.query('SELECT status, created_by, start_date, due_date, task_code FROM dept_work_task WHERE id = $1', [id])
     if (!prev.rows.length) return res.status(404).json({ error: 'Không tìm thấy công việc.' })
     const { status: oldStatus, created_by: createdBy } = prev.rows[0]
+    // Trường client KHÔNG gửi thì giữ giá trị cũ: form sửa không gửi `status` (trước đây bị
+    // đưa về "Chờ xử lý" + mất ngày hoàn thành), app cũ không gửi start_date/task_code.
+    const status = STATUSES.has(b.status) ? b.status : oldStatus
+    const startDate = start.value ?? prev.rows[0].start_date
+    const taskCode = code.value === undefined ? prev.rows[0].task_code : code.value
+    // Chỉ kiểm khi có đổi ngày — việc cũ có ngày bắt đầu lấy tạm từ ngày tạo có thể sau thời hạn.
+    if (startDate !== prev.rows[0].start_date || (b.due_date || null) !== prev.rows[0].due_date) {
+      const orderErr = dateOrderError(startDate, b.due_date)
+      if (orderErr) return res.status(400).json({ error: orderErr })
+    }
 
     // $8::varchar trong CASE để tránh lỗi 42P08 (suy kiểu text vs varchar khi dùng lại $8).
-    const { rows } = await pool.query(
+    client = await pool.connect()
+    await client.query('BEGIN')
+    const { rows } = await client.query(
       `UPDATE dept_work_task SET
          title = $1, description = $2, instructions = $3, priority = $4, due_date = $5,
          team_id = $6, origin = $7, status = $8,
          customer_name = $9, customer_contact = $10,
          completed_at = CASE WHEN $8::varchar = 'Hoàn thành' THEN COALESCE(completed_at, now()) ELSE NULL END,
+         completion_pending = completion_pending AND $8::varchar = 'Hoàn thành',
+         start_date = $12, task_code = $13,
          updated_at = now()
        WHERE id = $11 RETURNING id`,
       [b.title.trim(), b.description?.trim() || null, b.instructions?.trim() || null, priority,
        b.due_date || null, b.team_id || null, b.origin === 'customer' ? 'customer' : 'internal',
-       status, b.customer_name?.trim() || null, b.customer_contact?.trim() || null, id],
+       status, b.customer_name?.trim() || null, b.customer_contact?.trim() || null, id,
+       startDate, taskCode],
     )
-    if (!rows.length) return res.status(404).json({ error: 'Không tìm thấy công việc.' })
+    if (!rows.length) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ error: 'Không tìm thấy công việc.' })
+    }
+    // Không gửi `assignees` = giữ nguyên người nhận; mảng rỗng = bỏ hết người nhận.
+    const { added, removed } = Array.isArray(b.assignees)
+      ? await syncAssignees(client, id, normalizeAssignees(b.assignees, null), req.user.id)
+      : { added: [], removed: [] }
+    await client.query('COMMIT')
     const full = await pool.query(`${BASE_SELECT} WHERE t.id = $1`, [id])
     res.json(full.rows[0])
 
-    // Báo người được giao + người tạo (trừ người sửa) rằng việc đã được cập nhật.
-    const recipients = [...await assigneeIds(id), createdBy].filter(uid => uid && uid !== req.user.id)
+    // Đổi hạn/tên/người nhận → làm mới dashboard; người vừa bị bỏ không còn trong danh sách giao
+    // của việc nên phải làm mới riêng.
+    invalidateDashboardsForDeptWorkTask(id)
+    removed.forEach(uid => invalidateUserDashboards(uid))
+    if (added.length || removed.length) bumpLive('dept-work')
+
+    // Người mới được giao và người bị bỏ nhận tin riêng; người còn lại + người tạo nhận tin cập nhật.
+    const others = (ids) => [...new Set(ids)].filter(uid => uid && uid !== req.user.id)
+    const actor = await userName(req.user.id)
+    const newcomers = others(added), dropped = others(removed)
+    if (newcomers.length) {
+      notifyAction(newcomers, `${actor} giao cho bạn công việc:\n${b.title.trim()}`, { link: deptTaskLink(id) })
+    }
+    if (dropped.length) {
+      notifyInfo(dropped, `${actor} đã bỏ bạn khỏi danh sách người nhận công việc:\n${b.title.trim()}`, { link: deptTaskLink() })
+    }
+    const recipients = others([...await assigneeIds(id), createdBy])
+      .filter(uid => !newcomers.includes(uid) && !dropped.includes(uid))
     if (recipients.length) {
-      const actor = await userName(req.user.id)
       const changed = oldStatus !== status ? `\n${oldStatus} → ${status}` : ''
       notifyInfo(recipients, `${actor} đã cập nhật công việc:\n${b.title.trim()}${changed}`, { link: deptTaskLink(id) })
     }
   } catch (err) {
+    await client?.query('ROLLBACK').catch(() => {})
     console.error('deptWork updateTask:', err)
-    res.status(500).json({ error: 'Không thể cập nhật công việc.' })
+    if (!res.headersSent) res.status(500).json({ error: 'Không thể cập nhật công việc.' })
+  } finally {
+    client?.release()
   }
 }
 

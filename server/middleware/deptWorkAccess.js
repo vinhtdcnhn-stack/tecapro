@@ -7,7 +7,8 @@ import { DEPT_DU_AN_CGCN } from '../auth/departmentIds.js'
 // Mẫu giống contractAccess.js: admin (role=1) toàn quyền; còn lại kiểm tra DB.
 //
 // Phạm vi RBAC của module này CHỈ là "ai được VÀO module" (quyền module.deptwork.view, cấp
-// theo vị trí/phòng ban). Bên trong: là thành viên phòng (department_id = 7) mới đọc được;
+// theo vị trí/phòng ban). Bên trong: phải là thành viên phòng (department_id = 7), và nhân viên
+// chỉ đọc được việc CỦA MÌNH (canViewTask/ownTaskSql) — Trưởng/Phó ban + admin đọc cả ban;
 // quyền quản lý (tạo/giao/sửa/xóa) neo theo CHỨC DANH Trưởng ban / Phó ban (position id 3,4).
 // Toàn bộ phần "bên trong" này HARDCODE — không qua RBAC.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -76,6 +77,39 @@ export async function isHeadOrDeputy(req, res, next) {
     if (await queryIsHeadOrDeputy(req.user.id)) return next()
     FORBIDDEN(res, 'Chỉ trưởng/phó phòng (hoặc admin) mới được thực hiện thao tác này.')
   } catch (err) { next(err) }
+}
+
+// ── Phạm vi XEM việc ─────────────────────────────────────────────────────────
+// Trưởng/Phó ban + admin: xem việc của cả ban. Nhân viên: chỉ việc mình đang được giao
+// (is_active — gồm cả lượt chuyển đến đang chờ nhận) hoặc việc mình tạo.
+// Điều kiện SQL cho nhân viên, dùng với bảng dept_work_task bí danh `t`; ph = '$n' của user id.
+export const ownTaskSql = (ph) => `(t.created_by = ${ph} OR EXISTS (
+  SELECT 1 FROM dept_work_assignment va
+   WHERE va.task_id = t.id AND va.assignee_id = ${ph} AND va.is_active))`
+
+// true/false = được/không được xem; null = việc không tồn tại.
+export async function userCanViewTask(user, taskId) {
+  const { rows } = await pool.query(
+    `SELECT ${ownTaskSql('$2')} AS own FROM dept_work_task t WHERE t.id = $1`,
+    [taskId, user.id],
+  )
+  if (!rows.length) return null
+  if (await userIsHeadOrDeputy(user.id, user.role)) return true
+  return rows[0].own && await queryIsMember(user.id)
+}
+
+// Gác mọi API đọc/ghi nội dung của MỘT việc.
+export function canViewTask(param = 'id') {
+  return async (req, res, next) => {
+    try {
+      const taskId = paramId(req, param)
+      if (!taskId) return res.status(400).json({ error: 'Tham số id không hợp lệ.' })
+      const ok = await userCanViewTask(req.user, taskId)
+      if (ok === null) return res.status(404).json({ error: 'Không tìm thấy công việc.' })
+      if (ok) return next()
+      FORBIDDEN(res, 'Bạn chỉ xem được công việc được giao cho mình hoặc do mình tạo.')
+    } catch (err) { next(err) }
+  }
 }
 
 // Đổi TRẠNG THÁI việc: người ĐANG ĐƯỢC GIAO (mọi người trong nhóm, không chỉ nhóm

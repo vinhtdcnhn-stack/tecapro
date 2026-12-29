@@ -4,7 +4,7 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { pool } from '../db.js'
 import { safeUploadFilter, UPLOAD_LIMITS } from '../middleware/uploadFilter.js'
-import { userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
+import { userIsHeadOrDeputy, userCanViewTask } from '../middleware/deptWorkAccess.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads')
@@ -69,11 +69,14 @@ export async function deleteAttachment(req, res) {
   const id = parseInt(req.params.id)
   try {
     const { rows } = await pool.query(
-      'SELECT file_path, uploaded_by FROM dept_work_task_attachment WHERE id = $1', [id],
+      'SELECT task_id, file_path, uploaded_by FROM dept_work_task_attachment WHERE id = $1', [id],
     )
     if (!rows.length) return res.status(404).json({ error: 'Không tìm thấy tài liệu.' })
 
-    // Cho xóa nếu là trưởng/phó phòng/admin HOẶC chính người đã tải lên.
+    // Cho xóa nếu là trưởng/phó phòng/admin HOẶC chính người đã tải lên (và còn được xem việc).
+    if (!await userCanViewTask(req.user, rows[0].task_id)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xóa tài liệu này.' })
+    }
     const isHead = await userIsHeadOrDeputy(req.user.id, req.user.role)
     if (!isHead && rows[0].uploaded_by !== req.user.id) {
       return res.status(403).json({ error: 'Bạn không có quyền xóa tài liệu này.' })

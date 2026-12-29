@@ -7,15 +7,18 @@ import '../../core/format/formatters.dart';
 import '../../core/ui/adaptive_table.dart';
 import '../../core/ui/async_view.dart';
 import '../../core/ui/copy_menu.dart';
+import '../../core/ui/date_input.dart';
+import '../../core/ui/date_range_sheet.dart' show DateRange;
 import '../../core/ui/timeline.dart' show entryColor, entryTypes;
 import '../contracts/contract_in/cin_data.dart' show CinPill;
 import '../contracts/tasks/task_data.dart' show taskStatusColor, taskPriorityColor;
 import '../contracts/tasks/task_logic.dart' show taskOverdue;
 import 'dw_data.dart';
+import 'dw_filters.dart';
 import 'dw_task_detail.dart';
 import 'dw_task_form.dart';
 
-/// Bảng công việc của phòng (bản app của `TaskBoard`): lọc trạng thái, thẻ/bảng việc (chấm đỏ =
+/// Bảng công việc của phòng (bản app của `TaskBoard`): tìm kiếm, lọc trạng thái + kỳ, thẻ/bảng việc (chấm đỏ =
 /// có nội dung chưa đọc, ⏳ = chờ xác nhận hoàn thành), chạm mở trang chi tiết.
 class DeptTaskBoard extends ConsumerStatefulWidget {
   const DeptTaskBoard({super.key, this.initialTaskId});
@@ -28,12 +31,32 @@ class DeptTaskBoard extends ConsumerStatefulWidget {
 class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
   static const _filters = ['Tất cả', 'Chờ xử lý', 'Đang thực hiện', 'Hoàn thành'];
   String _filter = 'Tất cả';
+  String _period = ''; // '' = không lọc theo kỳ
+  DateRange _range = dwPeriodRange('week');
+  String _q = '';
   bool _deepLinked = false;
 
   @override
   void didUpdateWidget(covariant DeptTaskBoard old) {
     super.didUpdateWidget(old);
     if (old.initialTaskId != widget.initialTaskId) _deepLinked = false;
+  }
+
+  void _setPeriod(String key) => setState(() {
+    _period = key;
+    if (key.isNotEmpty && key != 'custom') _range = dwPeriodRange(key);
+    // Việc chờ xử lý chưa bắt đầu nên không thuộc kỳ nào.
+    if (key.isNotEmpty && _filter == 'Chờ xử lý') _filter = 'Tất cả';
+  });
+
+  /// Có kỳ: nhóm đã xong trước, đang làm sau; bộ lọc trạng thái chọn nhóm nào được hiện.
+  List<Json> _visible(List<Json> tasks) {
+    final found = tasks.where((t) => dwMatchesSearch(t, _q));
+    if (_period.isEmpty) return found.where((t) => _filter == 'Tất cả' || t['status'] == _filter).toList();
+    return [
+      if (_filter != 'Đang thực hiện') ...found.where((t) => dwPeriodGroup(t, _range) == 'done'),
+      if (_filter != 'Hoàn thành') ...found.where((t) => dwPeriodGroup(t, _range) == 'doing'),
+    ];
   }
 
   void _maybeDeepLink() {
@@ -53,7 +76,8 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
       onRetry: () => ref.invalidate(dwTasksProvider),
       data: (tasks) {
         _maybeDeepLink();
-        final rows = tasks.where((t) => _filter == 'Tất cả' || t['status'] == _filter).toList();
+        final rows = _visible(tasks);
+        final doneInPeriod = _period.isEmpty ? 0 : rows.where((t) => dwPeriodGroup(t, _range) == 'done').length;
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: FloatingActionButton.extended(
@@ -75,6 +99,15 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Tìm tên việc, mã, khách hàng, người nhận…',
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _q = v),
+                  ),
+                  const SizedBox(height: 8),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -85,22 +118,59 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                             child: ChoiceChip(
                               label: Text(f == 'Tất cả' ? '$f (${tasks.length})' : f),
                               selected: _filter == f,
-                              onSelected: (_) => setState(() => _filter = f),
+                              onSelected: _period.isNotEmpty && f == 'Chờ xử lý' ? null : (_) => setState(() => _filter = f),
                             ),
                           ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: _period,
+                    decoration: const InputDecoration(labelText: 'Kỳ', isDense: true),
+                    items: [for (final p in dwPeriods.entries) DropdownMenuItem(value: p.key, child: Text(p.value))],
+                    onChanged: (v) => _setPeriod(v ?? ''),
+                  ),
+                  if (_period == 'custom') ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DateInput(
+                            label: 'Từ',
+                            value: _range.from,
+                            onChanged: (v) => v == null ? null : setState(() => _range = DateRange(v, _range.to)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DateInput(
+                            label: 'Đến',
+                            value: _range.to,
+                            onChanged: (v) => v == null ? null : setState(() => _range = DateRange(_range.from, v)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_period.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '${_range.label}: $doneInPeriod việc đã hoàn thành · ${rows.length - doneInPeriod} việc đang thực hiện',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 24),
-                      child: EmptyView(message: 'Chưa có công việc nào.'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: EmptyView(message: tasks.isEmpty ? 'Chưa có công việc nào.' : 'Không có công việc nào khớp bộ lọc.'),
                     ),
                 ],
               ),
             ),
             rowColor: (t) => toNum(t['unread_count']) > 0 ? const Color(0x33F59E0B) : null,
-            title: (t) => '${toNum(t['unread_count']) > 0 ? '● ' : ''}${t['title'] ?? ''}',
+            title: (t) => '${toNum(t['unread_count']) > 0 ? '● ' : ''}${dwTitle(t)}',
             subtitle: (t) => dwAssigneesSummary(t),
             trailing: (t) => Column(
               mainAxisSize: MainAxisSize.min,
@@ -139,6 +209,8 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                   style: TextStyle(color: taskPriorityColor(t['priority']), fontWeight: FontWeight.w600),
                 ),
               ),
+              if (_period.isNotEmpty) TableCol('Trong kỳ', (t) => Text(dwPeriodGroup(t, _range) == 'done' ? 'Đã hoàn thành' : 'Đang thực hiện')),
+              TableCol('Bắt đầu', (t) => Text([fmtDate(t['start_date']), dwDurationText(t)].where((x) => x.isNotEmpty).join(' · '))),
               TableCol(
                 'Hạn',
                 (t) => Text(
@@ -146,7 +218,8 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                   style: TextStyle(color: taskOverdue(t) ? Colors.red.shade700 : null, fontWeight: taskOverdue(t) ? FontWeight.w600 : null),
                 ),
               ),
-              TableCol('Chỉ đạo mới nhất', (t) => _LatestDirective(t['latest_directive']), flex: 3, cardIf: (t) => t['latest_directive'] is Map),
+              TableCol('Chỉ đạo mới nhất', (t) => _LatestEntry(t['latest_directive']), flex: 3, cardIf: (t) => t['latest_directive'] is Map),
+              TableCol('Báo cáo mới nhất', (t) => _LatestEntry(t['latest_report']), flex: 3, cardIf: (t) => t['latest_report'] is Map),
             ],
           ),
         );
@@ -155,9 +228,9 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
   }
 }
 
-/// Chỉ đạo / quyết định mới nhất của việc — hiện gọn ngoài danh sách.
-class _LatestDirective extends StatelessWidget {
-  const _LatestDirective(this.entry);
+/// Mục dòng thời gian mới nhất (chỉ đạo/quyết định hoặc báo cáo) — hiện gọn ngoài danh sách.
+class _LatestEntry extends StatelessWidget {
+  const _LatestEntry(this.entry);
   final Object? entry;
 
   @override
@@ -172,7 +245,7 @@ class _LatestDirective extends StatelessWidget {
             text: '${entryTypes[type] ?? type}: ',
             style: TextStyle(color: entryColor(type), fontWeight: FontWeight.w600),
           ),
-          TextSpan(text: '${e['content'] ?? ''}'),
+          TextSpan(text: '${e['content'] ?? ''} (${fmtDate(e['created_at'])})'),
         ],
       ),
       maxLines: 2,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/format/formatters.dart';
 import '../../core/ui/adaptive_table.dart';
 import '../../core/ui/async_view.dart';
 import '../../core/ui/date_input.dart';
@@ -34,22 +35,39 @@ class DeptTaskForm extends ConsumerStatefulWidget {
 class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
   Json get _t => widget.task ?? const {};
   late final _title = TextEditingController(text: '${_t['title'] ?? ''}');
+  late final _code = TextEditingController(text: '${_t['task_code'] ?? ''}');
   late final _desc = TextEditingController(text: '${_t['description'] ?? ''}');
   late final _instr = TextEditingController(text: '${_t['instructions'] ?? ''}');
   late final _custName = TextEditingController(text: '${_t['customer_name'] ?? ''}');
   late final _custContact = TextEditingController(text: '${_t['customer_contact'] ?? ''}');
   late String? _team = _t['team_id'] == null ? null : '${_t['team_id']}';
   late String _priority = '${_t['priority'] ?? 'Bình thường'}';
-  late String? _due = '${_t['due_date'] ?? ''}'.length >= 10 ? '${_t['due_date']}'.substring(0, 10) : null;
+  static String? _day(Object? v) => '${v ?? ''}'.length >= 10 ? '$v'.substring(0, 10) : null;
+  late String? _start = _day(_t['start_date']) ?? (widget.task == null ? todayIso() : null);
+  late String? _due = _day(_t['due_date']);
   late String _origin = '${_t['origin'] ?? (widget.manage ? 'internal' : 'customer')}';
   late final List<String> _assignees = [for (final a in dwAssignees(_t)) '${a['assignee_id']}'];
   late String? _lead = dwAssignees(_t).where((a) => a['is_lead'] == true).map((a) => '${a['assignee_id']}').firstOrNull;
+  // Người nhận lúc mở form — chỉ gửi khi có đổi, tránh đè lượt chuyển việc vừa diễn ra.
+  late final Set<String> _assignees0 = {..._assignees};
+  late final String? _lead0 = _lead;
   final _files = <PlatformFile>[];
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Chốt giá trị ban đầu (biến late) trước khi người dùng kịp đổi.
+    _assignees0;
+    _lead0;
+  }
+
+  bool get _assigneesChanged =>
+      widget.task == null || _lead != _lead0 || _assignees.length != _assignees0.length || !_assignees0.containsAll(_assignees);
+
+  @override
   void dispose() {
-    for (final c in [_title, _desc, _instr, _custName, _custContact]) {
+    for (final c in [_title, _code, _desc, _instr, _custName, _custContact]) {
       c.dispose();
     }
     super.dispose();
@@ -62,7 +80,15 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
 
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) return showApiError(context, 'Vui lòng nhập tên công việc.');
+    if (_start == null) return showApiError(context, 'Vui lòng chọn ngày bắt đầu.');
+    // Việc cũ có ngày bắt đầu lấy tạm từ ngày tạo, có thể sau thời hạn → chỉ kiểm khi có đổi ngày.
+    final datesChanged = widget.task == null || _start != _day(_t['start_date']) || _due != _day(_t['due_date']);
+    if (datesChanged && _due != null && _start!.compareTo(_due!) > 0) {
+      return showApiError(context, 'Ngày bắt đầu không được sau thời hạn hoàn thành.');
+    }
     final body = <String, dynamic>{
+      'start_date': _start,
+      'task_code': _code.text.trim(),
       'title': _title.text.trim(),
       'description': _desc.text,
       'instructions': _instr.text,
@@ -73,9 +99,10 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
       'customer_contact': _custContact.text,
       if (widget.manage) ...{
         'origin': _origin,
-        'assignees': [
-          for (final u in _assignees) {'user_id': int.tryParse(u) ?? u, 'is_lead': u == _lead},
-        ],
+        if (_assigneesChanged)
+          'assignees': [
+            for (final u in _assignees) {'user_id': int.tryParse(u) ?? u, 'is_lead': u == _lead},
+          ],
       },
     };
     setState(() => _busy = true);
@@ -119,6 +146,12 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
         ),
         gap,
         TextField(
+          controller: _code,
+          maxLength: 100,
+          decoration: const InputDecoration(labelText: 'Mã đầu việc / số gói thầu', counterText: ''),
+        ),
+        gap,
+        TextField(
           controller: _desc,
           minLines: 2,
           maxLines: 6,
@@ -148,6 +181,8 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
           items: [for (final p in taskPriorities) DropdownMenuItem(value: p, child: Text(p))],
           onChanged: (v) => setState(() => _priority = v ?? _priority),
         ),
+        gap,
+        DateInput(label: 'Ngày bắt đầu *', value: _start, onChanged: (v) => _start = v),
         gap,
         DateInput(label: 'Thời hạn hoàn thành', value: _due, onChanged: (v) => _due = v),
         if (widget.manage) ...[

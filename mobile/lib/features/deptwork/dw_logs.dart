@@ -215,7 +215,13 @@ class _LogFormState extends ConsumerState<_LogForm> {
         gap,
         PickField(
           label: 'Công việc liên quan (tùy chọn)',
-          items: [const PickItem('', '— Không gắn việc —'), for (final t in widget.tasks) PickItem('${t['id']}', '${t['title']}')],
+          items: [
+            const PickItem('', '— Không gắn việc —'),
+            // Nhật ký cũ gắn việc nay không còn quyền xem: vẫn hiện để không mất liên kết.
+            if (_l['task_id'] != null && !widget.tasks.any((t) => '${t['id']}' == '${_l['task_id']}'))
+              PickItem('${_l['task_id']}', '${_l['task_title'] ?? 'Việc đã gắn'}'),
+            for (final t in widget.tasks) PickItem('${t['id']}', dwTitle(t)),
+          ],
           value: _task ?? '',
           onChanged: (v) => setState(() => _task = v.isEmpty ? null : v),
         ),

@@ -35,7 +35,7 @@ List<NavItem> buildNavItems(AppUser user) {
         label: 'Dự án và chuyển giao công nghệ',
         icon: Icons.engineering,
         path: '/cong-viec/kt-co-dien',
-        rootRe: RegExp(r'^/cong-viec/kt-co-dien/(board|logs|capacity)$'),
+        rootRe: RegExp(r'^/cong-viec/kt-co-dien/(board|logs|capacity|stats)$'),
       ),
     if (user.has('module.tender.view'))
       NavItem(

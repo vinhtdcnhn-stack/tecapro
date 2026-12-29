@@ -17,6 +17,7 @@ import '../contracts/tasks/task_data.dart' show taskStatusColor, taskPriorityCol
 import '../contracts/tasks/task_logic.dart' show taskOverdue;
 import 'dw_actions.dart';
 import 'dw_data.dart';
+import 'dw_filters.dart' show dwDurationText;
 import 'dw_task_form.dart';
 
 /// Mở trang chi tiết việc phòng (root navigator — tránh 2 AppBar trong shell).
@@ -125,6 +126,8 @@ class _Body extends ConsumerWidget {
             style: TextStyle(color: taskPriorityColor(t['priority']), fontWeight: FontWeight.w600),
           ),
         ),
+        if ('${t['task_code'] ?? ''}'.isNotEmpty) info('Mã đầu việc', SelectableText('${t['task_code']}')),
+        if (t['start_date'] != null) info('Ngày bắt đầu', Text([fmtDate(t['start_date']), dwDurationText(t)].where((x) => x.isNotEmpty).join(' · '))),
         info(
           'Hạn hoàn thành',
           Text(

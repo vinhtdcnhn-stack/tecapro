@@ -6,6 +6,7 @@ import HandoffModal from './HandoffModal'
 import TaskTimeline from './TaskTimeline'
 import { API, API_BASE } from '../../config/api'
 import { fmtDate, ACCEPT_LABEL } from './deptWorkUtils'
+import { durationText } from './deptWorkFilters'
 
 const fmtSize = (b) => !b ? '' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`
 
@@ -16,6 +17,7 @@ export default function TaskDetailDrawer({
   onConfirmDone, onRejectDone, onClose, onEdit, onChanged, onRead,
 }) {
   const [task, setTask] = useState(null)
+  const [loadError, setLoadError] = useState('')
   const [atts, setAtts] = useState([])
   const [uploading, setUploading] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
@@ -26,7 +28,12 @@ export default function TaskDetailDrawer({
   const load = useCallback(async () => {
     try {
       const [t, a] = await Promise.all([
-        fetch(`${API}/dept-work/tasks/${taskId}`).then(r => r.ok ? r.json() : null),
+        fetch(`${API}/dept-work/tasks/${taskId}`).then(async r => {
+          const d = await r.json().catch(() => ({}))
+          // Vd mở link việc của người khác → 403: báo rõ thay vì treo "Đang tải...".
+          setLoadError(r.ok ? '' : d.error || 'Không tải được công việc.')
+          return r.ok ? d : null
+        }),
         fetch(`${API}/dept-work/tasks/${taskId}/attachments`).then(r => r.ok ? r.json() : []),
       ])
       setTask(t)
@@ -97,7 +104,7 @@ export default function TaskDetailDrawer({
       </div>
 
       {!task ? (
-        <div className="dw-drawer-body"><p className="dash-empty">Đang tải...</p></div>
+        <div className="dw-drawer-body"><p className="dash-empty">{loadError || 'Đang tải...'}</p></div>
       ) : (
         <div className="dw-drawer-body">
           {(myAsg || (canManage && task.escalated)) && (
@@ -125,6 +132,8 @@ export default function TaskDetailDrawer({
 
           <dl className="dw-detail-grid">
             <dt>Người giao</dt><dd>{task.created_by_name || '—'}</dd>
+            {task.task_code && <><dt>Mã đầu việc</dt><dd>{task.task_code}</dd></>}
+            <dt>Ngày bắt đầu</dt><dd>{fmtDate(task.start_date)}{durationText(task) && ` (${durationText(task)})`}</dd>
             <dt>Hạn hoàn thành</dt><dd>{fmtDate(task.due_date)}</dd>
           </dl>
 

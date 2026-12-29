@@ -10,16 +10,28 @@ const helpDeptWork = HelpGroup(
   pages: [
     HelpPage(
       id: 'deptwork',
-      title: 'Bảng công việc · Nhật ký · Năng lực',
+      title: 'Bảng công việc · Nhật ký · Năng lực · Thống kê',
       sections: [
         HelpSection('Mở phân hệ', [
           'Chạm "Công việc" ở thanh điều hướng → "Dự án và chuyển giao công nghệ".',
-          'Ba mục ở trên cùng: "Bảng công việc" (việc đang làm của phòng), "Nhật ký" (lịch sử thao tác), "Năng lực" (khối lượng việc từng người).',
+          'Các mục ở trên cùng: "Bảng công việc", "Nhật ký" (ghi việc làm hằng ngày), "Năng lực" (khối lượng việc từng người). Trưởng/Phó ban và quản trị viên có thêm "Thống kê".',
+          'Nhân viên chỉ thấy việc đang giao cho mình (kể cả việc vừa chuyển đến, đang chờ nhận) và việc mình tạo. Trưởng/Phó ban và quản trị viên thấy việc của cả ban.',
         ]),
         HelpSection('Giao & theo dõi việc', [
-          'Bấm "+" để tạo việc: tiêu đề, người thực hiện, hạn, mô tả, tệp đính kèm.',
+          'Bấm "Thêm công việc" để tạo việc: tên, mã đầu việc / số gói thầu (không bắt buộc), ngày bắt đầu, hạn, người thực hiện, mô tả, tệp đính kèm.',
+          'Tạo xong, chỉ Trưởng/Phó ban và quản trị viên sửa được ngày bắt đầu và mã đầu việc.',
+          'Đổi người nhận: Trưởng/Phó ban mở việc → "Sửa công việc", chọn lại ở mục "Giao cho" rồi lưu. Người bị bỏ không còn xem được việc đó nữa.',
+          'Việc dài hạn (vài tháng đến cả năm) chỉ tạo MỘT đầu việc rồi đăng "Báo cáo" vào dòng thời gian của việc mỗi khi có tiến triển, không tạo việc mới cho từng giai đoạn.',
           'Chạm một việc để mở chi tiết: cập nhật trạng thái, đính kèm tệp, viết trao đổi (báo cáo / chỉ đạo / trao đổi, kèm ảnh).',
           'Việc có trao đổi mới bạn chưa đọc sẽ được tô nổi bật.',
+        ]),
+        HelpSection('Tìm & lọc việc', [
+          'Ô tìm kiếm: gõ một phần tên việc, mã / số gói thầu, tên khách hàng, người nhận hoặc mô tả, không cần dấu.',
+          'Ô "Kỳ": Tuần này, Tuần trước, Tháng này hoặc khoảng ngày tự chọn. App hiện việc đã hoàn thành và việc đang thực hiện trong kỳ đó để làm báo cáo. Tuần tính từ thứ Hai đến Chủ nhật; không tính việc Chờ xử lý và Hủy.',
+        ]),
+        HelpSection('Thống kê (Trưởng/Phó ban, quản trị viên)', [
+          'Chọn năm để xem ban có bao nhiêu đầu việc và mỗi người làm bao nhiêu: tổng, đã xong, đang làm, chờ xử lý, quá hạn. Chạm vào số để xem danh sách việc.',
+          'Việc giao nhiều người được tính cho từng người, còn tổng của ban chỉ đếm một lần.',
         ]),
       ],
     ),

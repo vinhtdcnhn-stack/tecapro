@@ -32,7 +32,7 @@ const CONTRACT_IN_TAB_TO_PAGE = {
   logistics: 'ci-logistics',
 }
 
-const DEPT_SECTION_TO_PAGE = { board: 'dw-board', logs: 'dw-logs', capacity: 'dw-capacity' }
+const DEPT_SECTION_TO_PAGE = { board: 'dw-board', logs: 'dw-logs', capacity: 'dw-capacity', stats: 'dw-stats' }
 
 const APPROVAL_SECTION_TO_PAGE = {
   my: 'ap-my', inbox: 'ap-inbox', upcoming: 'ap-other',

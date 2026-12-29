@@ -399,3 +399,45 @@
 @media (prefers-reduced-motion: reduce) {
   .dw-unread-dot { animation: none; }
 }
+
+/* ── Tìm kiếm, lọc theo kỳ, mã + ngày bắt đầu, thống kê ── */
+.dw-filters .dw-period-select {
+  border: 1px solid #d1d5db; border-radius: 999px; padding: 6px 12px;
+  background: #fff; color: #374151; font-size: 13px;
+}
+.dw-filter-btn:disabled { opacity: .45; cursor: not-allowed; }
+.dw-period-range { display: flex; align-items: center; gap: 6px; }
+.dw-period-range .date-input-wrap { width: 145px; border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+.dw-period-label { font-size: 13px; color: #6b7280; }
+.dw-search {
+  flex: 1 1 220px; min-width: 0; max-width: 360px; margin-left: auto;
+  border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px;
+}
+.dw-code {
+  display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px;
+  background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 700;
+}
+.dw-duration { font-size: 12px; color: #6b7280; white-space: nowrap; }
+.dw-group-title { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #374151; }
+.dw-table tr.dw-group-row td { background: #f1f5f9; font-weight: 700; color: #374151; }
+.dw-latest-date { flex: none; color: #9ca3af; font-size: 12px; }
+
+.dw-stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.dw-stat-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff;
+}
+.dw-stat-card > span:first-child { font-size: 13px; color: #6b7280; }
+.dw-stat-card .dw-stat-num, .dw-stat-card .dw-stat-zero { font-size: 22px; }
+.dw-stat-num { background: none; border: none; padding: 0; cursor: pointer; font: inherit; font-weight: 700; color: #1d4ed8; }
+.dw-stat-num:hover { text-decoration: underline; }
+.dw-stat-num.late, .dw-stat-late { color: #b91c1c; }
+.dw-stat-zero { color: #9ca3af; }
+.dw-stat-notes { margin: 14px 0; padding-left: 18px; font-size: 13px; color: #6b7280; line-height: 1.6; }
+.modal-body.dw-stat-list { display: block; overflow: auto; }
+
+@media (max-width: 768px) {
+  .dw-search { flex-basis: 100%; max-width: none; margin-left: 0; }
+  .dw-mobile-head { flex-wrap: wrap; }
+}
+.dw-table.dw-cap-table th.num, .dw-table.dw-cap-table td.num { text-align: right; }

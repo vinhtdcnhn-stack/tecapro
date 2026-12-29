@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { API } from '../../config/api'
 import useIsMobile from '../contracts/useIsMobile'
+import TaskBoardToolbar from './TaskBoardToolbar'
 import DeptWorkTaskModal from './DeptWorkTaskModal'
 import TaskDetailDrawer from './TaskDetailDrawer'
 import TaskRejectDialog from '../contracts/TaskRejectDialog'
@@ -9,9 +10,10 @@ import {
   fmtDate, statusClass, priorityClass, isOverdue, assigneesSummary, awaitTitle,
   ENTRY_TYPE_LABEL, ENTRY_TYPE_CLASS,
 } from './deptWorkUtils'
+import { matchesSearch, periodRange, periodGroup, durationText } from './deptWorkFilters'
 
-// Chỉ đạo / quyết định mới nhất của việc — hiển thị gọn ngoài danh sách.
-function LatestDirective({ entry }) {
+// Mục dòng thời gian mới nhất (chỉ đạo/quyết định hoặc báo cáo) — hiển thị gọn ngoài danh sách.
+function LatestEntry({ entry }) {
   if (!entry) return null
   return (
     <div className="dw-latest-dir" title={entry.content}>
@@ -19,16 +21,11 @@ function LatestDirective({ entry }) {
         {ENTRY_TYPE_LABEL[entry.entry_type] || entry.entry_type}
       </span>
       <span className="dw-latest-dir-text">{entry.content}</span>
+      <span className="dw-latest-date">{fmtDate(entry.created_at)}</span>
     </div>
   )
 }
 
-const STATUS_FILTERS = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'Chờ xử lý', label: 'Chờ xử lý' },
-  { key: 'Đang thực hiện', label: 'Đang thực hiện' },
-  { key: 'Hoàn thành', label: 'Hoàn thành' },
-]
 const STATUS_OPTS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành', 'Hủy']
 
 export default function TaskBoard({ currentUser, members, teams, canManage }) {
@@ -36,6 +33,9 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
+  const [period, setPeriod] = useState('')          // '' = không lọc theo kỳ
+  const [range, setRange] = useState(() => periodRange('week'))
+  const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editTask, setEditTask] = useState(null)
   const [detailId, setDetailId] = useState(null)
@@ -65,7 +65,25 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
     setSearchParams(searchParams, { replace: true })
   }, [searchParams, setSearchParams])
 
-  const visible = tasks.filter(t => filter === 'all' || t.status === filter)
+  function changePeriod(key) {
+    setPeriod(key)
+    // "Khoảng ngày" bắt đầu từ khoảng đang xem để người dùng chỉnh tiếp.
+    if (key && key !== 'custom') setRange(periodRange(key))
+    if (key && filter === 'Chờ xử lý') setFilter('all')
+  }
+
+  // Không lọc kỳ: một danh sách. Có kỳ: hai nhóm đã xong / đang làm TRONG KỲ (việc xong sau
+  // kỳ vẫn thuộc nhóm đang làm), bộ lọc trạng thái chọn nhóm nào được hiện.
+  const found = tasks.filter(t => matchesSearch(t, search))
+  const groups = (period
+    ? [
+        { key: 'done', status: 'Hoàn thành', title: 'Đã hoàn thành trong kỳ' },
+        { key: 'doing', status: 'Đang thực hiện', title: 'Đang thực hiện trong kỳ' },
+      ]
+        .filter(g => filter === 'all' || filter === g.status)
+        .map(g => ({ ...g, rows: found.filter(t => periodGroup(t, range) === g.key) }))
+    : [{ key: 'all', rows: found.filter(t => filter === 'all' || t.status === filter) }]
+  ).filter(g => g.rows.length)
 
   // Đổi trạng thái: head/deputy/admin, NGƯỜI ĐƯỢC GIAO (cả nhóm, không riêng nhóm trưởng)
   // hoặc người giao việc — khớp guard isTaskLeadOrHead ở backend.
@@ -178,34 +196,28 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
 
   return (
     <div className="dw-board">
-      <div className="dw-toolbar">
-        {isMobile ? (
-          // Mobile: tiêu đề gọn "CÔNG VIỆC" + ô chọn bộ lọc (thay 4 nút cho đỡ chiếm chỗ)
-          <div className="dw-mobile-head">
-            <h2 className="dw-mobile-title">CÔNG VIỆC</h2>
-            <select className="dw-filter-select" value={filter} onChange={e => setFilter(e.target.value)}>
-              {STATUS_FILTERS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </select>
-          </div>
-        ) : (
-          <div className="dw-filters">
-            {STATUS_FILTERS.map(f => (
-              <button key={f.key} className={`dw-filter-btn ${filter === f.key ? 'active' : ''}`} onClick={() => setFilter(f.key)}>{f.label}</button>
-            ))}
-          </div>
-        )}
-        <button className="add-btn" onClick={openCreate}>+ Thêm công việc</button>
-      </div>
+      <TaskBoardToolbar
+        isMobile={isMobile}
+        filter={filter} onFilter={setFilter}
+        period={period} onPeriod={changePeriod}
+        range={range} onRange={setRange}
+        search={search} onSearch={setSearch}
+        onCreate={openCreate}
+      />
 
-      {visible.length === 0 ? (
-        <p className="dash-empty">Chưa có công việc nào.</p>
+      {groups.length === 0 ? (
+        <p className="dash-empty">{tasks.length ? 'Không có công việc nào khớp bộ lọc.' : 'Chưa có công việc nào.'}</p>
       ) : isMobile ? (
         <div className="dw-card-list">
-          {visible.map(t => (
+          {groups.map(g => (
+            <Fragment key={g.key}>
+            {g.title && <h3 className="dw-group-title">{g.title} ({g.rows.length})</h3>}
+            {g.rows.map(t => (
             <div key={t.id} className={`dw-task-card${isOverdue(t) ? ' dw-overdue' : ''}${t.unread_count > 0 ? ' dw-has-unread' : ''}`} onClick={() => openDetail(t)}>
               <div className="dw-card-top">
                 <span className="dw-card-title">
                   {t.unread_count > 0 && <span className="dw-unread-dot" title={`${t.unread_count} nội dung chưa đọc`} />}
+                  {t.task_code && <span className="dw-code">{t.task_code}</span>}
                   {t.title}
                 </span>
                 <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
@@ -216,12 +228,16 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
                 {t.origin === 'customer' && <span className="dw-badge dw-badge-cust">KH</span>}
                 {t.team_name && <span className="dw-chip">{t.team_name}</span>}
                 <span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span>
+                <span className="dw-chip">Bắt đầu: {fmtDate(t.start_date)}{durationText(t) && ` · ${durationText(t)}`}</span>
                 <span className="dw-chip">Hạn: {fmtDate(t.due_date)}</span>
                 {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
               </div>
               <div className="dw-card-assignees">{assigneesSummary(t.assignees)}</div>
-              <LatestDirective entry={t.latest_directive} />
+              <LatestEntry entry={t.latest_directive} />
+              <LatestEntry entry={t.latest_report} />
             </div>
+            ))}
+            </Fragment>
           ))}
         </div>
       ) : (
@@ -229,14 +245,18 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
           <table className="dw-table">
             <thead>
               <tr>
-                <th>Công việc</th><th>Người nhận</th><th>Ưu tiên</th><th>Hạn</th><th>Trạng thái</th>
+                <th>Công việc</th><th>Người nhận</th><th>Ưu tiên</th><th>Bắt đầu</th><th>Hạn</th><th>Trạng thái</th>
                 {canManage && <th>Thao tác</th>}
               </tr>
             </thead>
             <tbody>
-              {visible.map(t => (
+              {groups.map(g => (
+                <Fragment key={g.key}>
+                {g.title && <tr className="dw-group-row"><td colSpan={canManage ? 7 : 6}>{g.title} ({g.rows.length})</td></tr>}
+                {g.rows.map(t => (
                 <tr key={t.id} className={`${isOverdue(t) ? 'dw-overdue' : ''}${t.unread_count > 0 ? ' dw-has-unread' : ''}`}>
                   <td>
+                    {t.task_code && <span className="dw-code">{t.task_code}</span>}
                     <button className="dw-link" onClick={() => openDetail(t)}>
                       {t.unread_count > 0 && <span className="dw-unread-dot" title={`${t.unread_count} nội dung chưa đọc`} />}
                       {t.title}
@@ -246,10 +266,12 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
                       {t.team_name && <span className="dw-chip">{t.team_name}</span>}
                       {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
                     </div>
-                    <LatestDirective entry={t.latest_directive} />
+                    <LatestEntry entry={t.latest_directive} />
+                    <LatestEntry entry={t.latest_report} />
                   </td>
                   <td>{assigneesSummary(t.assignees)}</td>
                   <td><span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span></td>
+                  <td>{fmtDate(t.start_date)}<div className="dw-duration">{durationText(t)}</div></td>
                   <td>{fmtDate(t.due_date)}</td>
                   <td><StatusCell t={t} /></td>
                   {canManage && (
@@ -259,6 +281,8 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
                     </td>
                   )}
                 </tr>
+                ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

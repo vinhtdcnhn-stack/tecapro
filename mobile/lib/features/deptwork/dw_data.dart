@@ -10,7 +10,10 @@ typedef Json = Map<String, dynamic>;
 
 /// Module "Dự án và chuyển giao công nghệ" (web: `/cong-viec/kt-co-dien/:section`).
 const dwBase = '/cong-viec/kt-co-dien';
-const dwSections = {'board': 'Bảng công việc', 'logs': 'Nhật ký', 'capacity': 'Năng lực'};
+const dwSections = {'board': 'Bảng công việc', 'logs': 'Nhật ký', 'capacity': 'Năng lực', 'stats': 'Thống kê'};
+
+/// Mục chỉ quản lý (Trưởng/Phó ban, admin) thấy.
+const dwManageSections = {'stats'};
 
 List<Json> _list(Object? r) => [for (final e in (r as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
 
@@ -63,6 +66,21 @@ final dwCapacityProvider = FutureProvider.autoDispose.family<Json, (String, Stri
   );
 });
 
+/// Thống kê số việc theo năm (chỉ quản lý); null = năm nay.
+final dwStatsProvider = FutureProvider.autoDispose.family<Json, int?>((ref, year) async {
+  ref.watch(userIdProvider);
+  return Map<String, dynamic>.from(await ref.watch(apiProvider).get<Map>('/dept-work/stats', query: {'year': ?year}));
+});
+
+/// Việc ứng với một con số thống kê. [userId] null = cả ban, 'none' = chưa giao ai.
+List<Json> dwStatTasks(Json stats, Object? userId, String col) => _list(stats['tasks']).where((t) {
+  final inCol = col == 'total' || (col == 'overdue' ? t['overdue'] == true : t['bucket'] == col);
+  if (!inCol) return false;
+  if (userId == null) return true;
+  final asg = dwAssignees(t);
+  return userId == 'none' ? asg.isEmpty : asg.any((a) => _same(a['user_id'], userId));
+}).toList();
+
 /// Làm mới bảng việc + chi tiết 1 việc sau khi ghi.
 void dwInvalidate(WidgetRef ref, [Object? taskId]) {
   ref.invalidate(dwTasksProvider);
@@ -108,6 +126,9 @@ List<String> dwEntryTypes(Json t, int? uid, bool manage) {
 
 const _order = ['discussion', 'report', 'directive', 'decision'];
 
+/// "[mã] tên việc" — mã đầu việc / số gói thầu đứng trước tên nếu có.
+String dwTitle(Json t) => '${'${t['task_code'] ?? ''}'.isEmpty ? '' : '[${t['task_code']}] '}${t['title'] ?? ''}';
+
 /// "★ A, B" — nhóm trưởng gắn sao; chưa giao → 'Chưa giao'.
 String dwAssigneesSummary(Json t) {
   final a = dwAssignees(t);
@@ -148,10 +169,11 @@ Color dwUtilColor(Object? u) {
 }
 
 String dwTaskCopyText(Json t) => [
-  '📌 Việc phòng: ${t['title'] ?? ''}',
+  '📌 Việc phòng: ${dwTitle(t)}',
   'Trạng thái: ${t['status'] ?? ''}${t['completion_pending'] == true ? ' (⏳ chờ xác nhận)' : ''}',
   'Người nhận: ${dwAssigneesSummary(t)}',
   if ('${t['priority'] ?? ''}'.isNotEmpty) 'Ưu tiên: ${t['priority']}',
+  if (t['start_date'] != null) 'Bắt đầu: ${fmtDate(t['start_date'])}',
   if (t['due_date'] != null) 'Hạn: ${fmtDate(t['due_date'])}',
   if (t['origin'] == 'customer') 'Khách hàng: ${t['customer_name'] ?? ''}',
 ].join('\n');

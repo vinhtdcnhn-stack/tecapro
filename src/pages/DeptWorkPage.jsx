@@ -8,10 +8,9 @@ import { DEPTWORK_BASE, DEPTWORK_ITEMS } from '../components/deptwork/deptWorkNa
 import TaskBoard from '../components/deptwork/TaskBoard'
 import WorkLogView from '../components/deptwork/WorkLogView'
 import CapacityReport from '../components/deptwork/CapacityReport'
+import StatsView from '../components/deptwork/StatsView'
 import { canManageDeptWork } from '../components/deptwork/deptWorkUtils'
 import '../components/deptwork/DeptWork.css'
-
-const VALID = ['board', 'logs', 'capacity']
 
 export default function DeptWorkPage() {
   const { user } = useAuth()
@@ -21,10 +20,10 @@ export default function DeptWorkPage() {
   const { data: members = [] } = useDeptMembers()
 
   // RBAC chỉ gate "vào module" (admin fail-open). Bên trong (tab sidebar nào hiện, quyền quản
-  // lý) theo hardcode: mọi người vào được thấy đủ 3 tab; canManageDeptWork lo phần quản lý.
+  // lý) theo hardcode: tab Thống kê chỉ quản lý thấy, 3 tab còn lại ai vào cũng thấy; canManageDeptWork lo phần quản lý.
   const canView = has('module.deptwork.view')
-  const validSection = VALID.includes(section)
   const canManage = canManageDeptWork(user)
+  const validSection = DEPTWORK_ITEMS.some(i => i.section === section && (!i.manageOnly || canManage))
 
   // Đăng ký thanh chọn mục cho Header (nút icon hiện trên mobile — thay sidebar bị ẩn).
   // Gọi vô điều kiện (Rules of Hooks); truyền null khi không ở màn hợp lệ.
@@ -65,6 +64,12 @@ export default function DeptWorkPage() {
             <>
               <h2 className="section-title">NĂNG LỰC</h2>
               <CapacityReport canManage={canManage} />
+            </>
+          )}
+          {section === 'stats' && (
+            <>
+              <h2 className="section-title">THỐNG KÊ CÔNG VIỆC</h2>
+              <StatsView />
             </>
           )}
         </section>
