@@ -25,6 +25,7 @@ import {
   getLogs, addLog, updateLog, deleteLog, getCapacity,
 } from '../controllers/deptWorkLogController.js'
 import { getStats } from '../controllers/deptWorkStatsController.js'
+import { getReportEntries } from '../controllers/deptWorkReportController.js'
 
 // Tất cả route đã nằm sau requireAuth (mount trong routes/index.js).
 // Tiền tố /dept-work. Đọc cần là thành viên phòng; ghi cấu hình cần trưởng/phó phòng.
@@ -78,5 +79,7 @@ router.delete('/dept-work/logs/:id', isLogOwner('id'), deleteLog)
 router.get('/dept-work/capacity', isDeptMember, getCapacity)
 // Thống kê số việc theo năm (cả ban + từng người) — chỉ quản lý.
 router.get('/dept-work/stats', isHeadOrDeputy, getStats)
+// Nội dung báo cáo đăng trong kỳ (trang Báo cáo) — nhân viên chỉ nhận của việc mình xem được.
+router.get('/dept-work/report-entries', isDeptMember, getReportEntries)
 
 export default router

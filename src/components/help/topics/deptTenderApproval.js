@@ -13,7 +13,7 @@ export const DEPTWORK_GROUP = {
         {
           heading: 'Màn hình thể hiện gì?',
           items: [
-            'Vào menu Công việc → "Dự án và chuyển giao công nghệ". Cột trái có các mục: Bảng công việc, Nhật ký công việc, Năng lực; Trưởng/Phó ban và quản trị viên có thêm mục Thống kê.',
+            'Vào menu Công việc → "Dự án và chuyển giao công nghệ". Cột trái có các mục: Bảng công việc, Báo cáo, Nhật ký công việc, Năng lực; Trưởng/Phó ban và quản trị viên có thêm mục Thống kê.',
             '"Bảng công việc" liệt kê các đầu việc: mã đầu việc, tên việc, người nhận, ngày bắt đầu, hạn, trạng thái.',
             'AI XEM ĐƯỢC GÌ: nhân viên chỉ thấy việc đang giao cho mình (kể cả việc vừa được chuyển đến, đang chờ nhận) và việc mình tạo, kèm mọi việc con bên dưới. Người chỉ làm việc con thì thấy TÊN việc cha, không mở được việc cha. Trưởng ban, Phó ban và quản trị viên thấy việc của cả ban.',
             'Dưới ngày bắt đầu có số ngày: "đã N ngày" là việc chưa xong, tính đến hôm nay; "làm trong N ngày" là việc đã xong. Tính cả ngày đầu và ngày cuối.',
@@ -29,11 +29,11 @@ export const DEPTWORK_GROUP = {
           ],
         },
         {
-          heading: 'Lọc việc để làm báo cáo tuần, tháng',
+          heading: 'Lọc việc theo tuần, tháng',
           items: [
             'Bốn nút Tất cả / Chờ xử lý / Đang thực hiện / Hoàn thành lọc theo trạng thái.',
             'Ô "Mọi thời gian" bên cạnh để chọn kỳ: Tuần này, Tuần trước, Tháng này, hoặc "Khoảng ngày…" để tự chọn từ ngày đến ngày. Tuần tính từ thứ Hai đến Chủ nhật.',
-            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ" — đủ để chép vào báo cáo tuần. Việc con vẫn thụt dưới việc cha.',
+            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ". Cần làm báo cáo tuần thì dùng mục "Báo cáo" ở cột trái: có thêm việc chờ xử lý, nội dung báo cáo và nút xuất Excel. Việc con vẫn thụt dưới việc cha.',
             'Số trong ngoặc là số đầu việc: việc cha có việc con hiện bên dưới chỉ là tiêu đề, không đếm. Việc cha có việc con đã xong và việc con đang làm thì hiện ở cả hai nhóm.',
             'Việc đang chờ xác nhận vẫn nằm ở nhóm đã hoàn thành, có dấu ⏳. Việc Chờ xử lý và việc Hủy không tính vào kỳ.',
             'Khi xem kỳ đã qua: việc lúc đó đang làm, sau này mới xong, vẫn nằm ở nhóm "Đang thực hiện trong kỳ".',
@@ -74,6 +74,38 @@ export const DEPTWORK_GROUP = {
             'Bấm ✘ Chưa đạt thì BẮT BUỘC gõ lý do: việc quay lại "Đang thực hiện", lý do được ghi vào dòng thời gian trao đổi của việc và người thực hiện nhận thông báo Telegram kèm nội dung.',
             'Việc từng bị trả lại hiện dòng đỏ "Bị trả lại N lần — lý do gần nhất..." trong ngăn chi tiết.',
             'Người tự giao việc cho mình, hoặc Trưởng/Phó phòng đổi trạng thái, thì chọn "Hoàn thành" là chốt luôn — không qua bước xác nhận.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dw-report',
+      title: 'Mục "Báo cáo"',
+      sections: [
+        {
+          heading: 'Màn hình thể hiện gì?',
+          items: [
+            'Danh sách việc đã hoàn thành và chưa hoàn thành từ ngày A đến ngày B, dùng làm báo cáo tuần, tháng.',
+            'Bảng chia ba nhóm: "Đã hoàn thành" (xong trong kỳ), "Chưa hoàn thành — đang thực hiện" và "Chưa hoàn thành — chờ xử lý". Số trong ngoặc là số đầu việc.',
+            'Nhân viên thấy việc của mình; Trưởng ban, Phó ban và quản trị viên thấy việc của cả ban.',
+          ],
+        },
+        {
+          heading: 'Cách làm báo cáo',
+          items: [
+            'Bước 1: chọn "Kỳ báo cáo": Tuần này, Tuần trước, Tháng này, hoặc "Khoảng ngày…" rồi nhập từ ngày và đến ngày.',
+            'Bước 2: Trưởng/Phó ban muốn xem riêng một người thì chọn tên ở ô "Nhân viên".',
+            'Bước 3: xem ngay trên màn hình, hoặc bấm "Xuất Excel" để tải tệp về. Nút này chỉ có trên máy tính.',
+            'Bấm vào tên việc để mở chi tiết. Bấm chuột phải (điện thoại: ấn giữ) vào một dòng để sao chép thông tin.',
+          ],
+        },
+        {
+          heading: 'Ý nghĩa các cột',
+          items: [
+            '"Tình trạng": Đã xong, Xong trễ N ngày, Đang làm, Chờ xử lý hoặc Quá hạn N ngày. Kỳ đã qua thì tính theo ngày cuối kỳ, kỳ chưa hết thì tính đến hôm nay. "chờ xác nhận" là đã báo xong nhưng người giao việc chưa kiểm tra.',
+            '"Báo cáo trong kỳ": các nội dung loại "Báo cáo" đăng trong kỳ ở dòng thời gian của việc. Muốn cột này có nội dung thì mở việc → "+ Thêm nội dung" → chọn loại "Báo cáo" rồi gửi. Loại "Trao đổi" không được đưa vào.',
+            'Việc cha có việc con hiện bên dưới chỉ là tiêu đề nên không đánh số thứ tự và không đếm; dòng mờ là việc cha không thuộc nhóm đó.',
+            'Không tính việc Hủy, và không tính việc có ngày bắt đầu sau kỳ báo cáo.',
           ],
         },
       ],

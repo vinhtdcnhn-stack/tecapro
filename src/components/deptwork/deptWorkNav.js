@@ -3,6 +3,7 @@
 export const DEPTWORK_BASE = '/cong-viec/kt-co-dien'
 export const DEPTWORK_ITEMS = [
   { label: 'Bảng công việc', section: 'board' },
+  { label: 'Báo cáo', section: 'report' },
   { label: 'Nhật ký công việc', section: 'logs' },
   { label: 'Năng lực', section: 'capacity' },
   { label: 'Thống kê', section: 'stats', manageOnly: true },

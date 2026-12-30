@@ -458,3 +458,8 @@
 .dw-subtask-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dw-subtask-who { font-size: 12px; color: #6b7280; }
 .dw-stat-card small { font-size: 12px; color: #6b7280; }
+
+/* ── Báo cáo theo kỳ ── */
+.dw-rp-cell { min-width: 240px; }
+.dw-rp-line { font-size: 13px; line-height: 1.5; color: #374151; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dw-rp-line + .dw-rp-line { margin-top: 4px; }

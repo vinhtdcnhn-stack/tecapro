@@ -54,7 +54,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | HĐ nhập | Danh sách trong HĐ bán · Tạo/sửa · Thông tin + nhập cho nhiều HĐ bán | GĐ4 | ☑ (`features/contracts/contract_in/`; deep link `inId`/`inTab`) |
 | HĐ nhập | Tab Bảng giá · Serial · Giao hàng · Logistics · Hải quan | GĐ4 | ☑ (Bảng giá có "Nhập cho" đầu bán; Serial có "Gửi lệnh nhập serial"; nhập/xuất Excel ⛔) |
 | HĐ nhập | Tab Phải trả / Thanh toán 2 tầng · Bảo lãnh · Bảo hành NCC · Tiến độ | GĐ4 | ☑ (Thanh toán: đợt TT nằm trong khoản + mục "chưa gắn khoản"; Bảo hành NCC: khởi tạo từ nhận hàng, nhập nhanh nhiều dòng, claim) |
-| Công việc phòng | TaskBoard · TaskDetailDrawer + dòng thời gian · Bàn giao · Nhật ký · Báo cáo năng lực · Thống kê theo năm (quản lý) · tìm kiếm + lọc kỳ · việc cha/con 3 cấp (`dw_tree.dart`, `parent_id` — migration 113) | GĐ5 | ☑ |
+| Công việc phòng | TaskBoard · TaskDetailDrawer + dòng thời gian · Bàn giao · Nhật ký · Báo cáo năng lực · Thống kê theo năm (quản lý) · tìm kiếm + lọc kỳ · việc cha/con 3 cấp (`dw_tree.dart`, `parent_id` — migration 113) · ☐ Báo cáo theo kỳ (ReportView) | GĐ5 | ☑ (còn Báo cáo theo kỳ) |
 | Đề xuất | Hộp duyệt · Tạo/xem đề xuất · Danh sách · Quản trị biểu mẫu & quy trình | GĐ5 | ☑ |
 | Đấu thầu | Danh sách · Thông tin · Lô + nhà thầu · Checklist + drawer · Review · Kết quả · Hoạt động · Báo cáo · Mẫu checklist · Việc thầu của tôi | GĐ5 | ☑ (Excel ⛔; mục "Việc thầu của tôi" mở qua `/viec-dau-thau/:itemId`) |
 | Kế toán | Cảnh báo nợ · Tổng hợp công nợ · Phải thu · Phải trả · Doanh thu hóa đơn · Tiến độ thu · Báo cáo bảo hành | GĐ6 | ☑ (`/ke-toan/:report`, chip chuyển báo cáo; Excel ⛔) |
@@ -455,7 +455,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | PUT | `/api/suppliers/:id` | ☑ |
 | POST | `/api/suppliers/check-code` | ⛔ (web không gọi) |
 
-### Công việc phòng ban — GĐ5 (`deptWorkRoutes.js`, 29)
+### Công việc phòng ban — GĐ5 (`deptWorkRoutes.js`, 30)
 
 | Method | Path | Trạng thái |
 |---|---|---|
@@ -488,6 +488,7 @@ cùng task (thêm dòng ☐ mới, hoặc đánh dấu màn app cần sửa). Ph
 | DELETE | `/api/dept-work/logs/:id` | ☑ |
 | GET | `/api/dept-work/capacity` | ☑ |
 | GET | `/api/dept-work/stats` | ☑ (chỉ Trưởng/Phó ban + admin) |
+| GET | `/api/dept-work/report-entries?from&to` | ☐ (màn Báo cáo theo kỳ; web: `ReportView.jsx` + `deptWorkReport.js`, bỏ xuất Excel) |
 
 ### Đề xuất / Phê duyệt — GĐ5 (`approvalRoutes.js`, 32)
 
