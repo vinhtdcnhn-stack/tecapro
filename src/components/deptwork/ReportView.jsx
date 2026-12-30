@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, Fragment } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { API } from '../../config/api'
 import { useCopyMenu } from '../common/useCopyMenu.jsx'
@@ -21,7 +21,7 @@ async function getJson(url) {
 
 const Reports = ({ list }) => list.map(e => <div key={e.id} className="dw-rp-line">{reportLine(e)}</div>)
 
-// Báo cáo việc đã / chưa hoàn thành từ ngày A đến ngày B, xem tại chỗ hoặc xuất Excel.
+// Báo cáo công việc từ ngày A đến ngày B (một bảng chung, xem cột Tình trạng), xem tại chỗ hoặc xuất Excel.
 // Nhân viên thấy việc của mình; Trưởng/Phó ban thấy cả ban và lọc được theo người (server gác).
 export default function ReportView({ members, canManage }) {
   const isMobile = useIsMobile()
@@ -47,7 +47,7 @@ export default function ReportView({ members, canManage }) {
   }, [key, badRange, range.from, range.to])
 
   const data = !badRange && loaded?.key === key ? loaded : null
-  const groups = useMemo(
+  const rows = useMemo(
     () => (data?.tasks ? buildReport(data.tasks, data.entries, range, person) : null),
     [data, range, person])
 
@@ -71,7 +71,7 @@ export default function ReportView({ members, canManage }) {
   async function handleExport() {
     setExporting(true)
     try {
-      await exportReport(groups, range, members.find(m => String(m.user_id) === person)?.full_name)
+      await exportReport(rows, range, members.find(m => String(m.user_id) === person)?.full_name)
     } catch (e) {
       console.error('export dept-work report:', e)
       alert('Xuất Excel thất bại.')
@@ -109,35 +109,30 @@ export default function ReportView({ members, canManage }) {
             </select>
           </label>
         )}
-        <button type="button" className="add-btn dw-log-add hide-on-mobile" disabled={!groups || exporting} onClick={handleExport}>
+        <button type="button" className="add-btn dw-log-add hide-on-mobile" disabled={!rows || exporting} onClick={handleExport}>
           {exporting ? 'Đang xuất…' : 'Xuất Excel'}
         </button>
       </div>
 
       {badRange ? <p className="dash-empty">Ngày bắt đầu đang sau ngày kết thúc. Hãy chọn lại.</p>
         : data?.error ? <p className="dash-empty">{data.error}</p>
-        : !groups ? <p className="dash-empty">Đang tải báo cáo...</p>
+        : !rows ? <p className="dash-empty">Đang tải báo cáo...</p>
+        : !rows.length ? <p className="dash-empty">Không có việc nào trong kỳ này.</p>
         : isMobile ? (
           <div className="dw-scroll-area dw-card-list">
-            {groups.map(g => (
-              <Fragment key={g.key}>
-                <h3 className="dw-group-title">{g.title} ({g.count})</h3>
-                {!g.rows.length && <p className="dw-period-label">Không có việc nào.</p>}
-                {g.rows.map(r => (
-                  <div key={r.task.id} className={`dw-task-card${r.context ? ' dw-context' : ''}`}
-                    style={{ marginLeft: r.depth * 14 }} {...getRowProps(r)}>
-                    <div>{title(r)}</div>
-                    {r.state && <div className={r.state.late ? 'dw-stat-late' : ''}>{r.state.text}</div>}
-                    <div className="dw-card-meta">
-                      <span className="dw-chip">Bắt đầu: {dmy(r.task.start_date)}</span>
-                      <span className="dw-chip">Hạn: {dmy(r.task.due_date) || '—'}</span>
-                      {r.completedOn && <span className="dw-chip">Xong: {dmy(r.completedOn)}</span>}
-                    </div>
-                    <div className="dw-card-assignees">{assigneesSummary(r.task.assignees)}</div>
-                    <Reports list={r.reports} />
-                  </div>
-                ))}
-              </Fragment>
+            {rows.map(r => (
+              <div key={r.task.id} className={`dw-task-card${r.context ? ' dw-context' : ''}`}
+                style={{ marginLeft: r.depth * 14 }} {...getRowProps(r)}>
+                <div>{title(r)}</div>
+                {r.state && <div className={r.state.late ? 'dw-stat-late' : ''}>{r.state.text}</div>}
+                <div className="dw-card-meta">
+                  <span className="dw-chip">Bắt đầu: {dmy(r.task.start_date)}</span>
+                  <span className="dw-chip">Hạn: {dmy(r.task.due_date) || '—'}</span>
+                  {r.completedOn && <span className="dw-chip">Xong: {dmy(r.completedOn)}</span>}
+                </div>
+                <div className="dw-card-assignees">{assigneesSummary(r.task.assignees)}</div>
+                <Reports list={r.reports} />
+              </div>
             ))}
           </div>
         ) : (
@@ -150,23 +145,17 @@ export default function ReportView({ members, canManage }) {
                 </tr>
               </thead>
               <tbody>
-                {groups.map(g => (
-                  <Fragment key={g.key}>
-                    <tr className="dw-group-row"><td colSpan={8}>{g.title} ({g.count})</td></tr>
-                    {!g.rows.length && <tr><td colSpan={8} className="dw-period-label">Không có việc nào.</td></tr>}
-                    {g.rows.map(r => (
-                      <tr key={r.task.id} className={r.context ? 'dw-context' : ''} {...getRowProps(r)}>
-                        <td>{r.no}</td>
-                        <td style={{ paddingLeft: 12 + r.depth * 28 }}>{title(r)}</td>
-                        <td>{assigneesSummary(r.task.assignees)}</td>
-                        <td>{dmy(r.task.start_date)}</td>
-                        <td>{dmy(r.task.due_date) || '—'}</td>
-                        <td>{dmy(r.completedOn)}</td>
-                        <td className={r.state?.late ? 'dw-stat-late' : ''}>{r.state?.text}</td>
-                        <td className="dw-rp-cell"><Reports list={r.reports} /></td>
-                      </tr>
-                    ))}
-                  </Fragment>
+                {rows.map(r => (
+                  <tr key={r.task.id} className={r.context ? 'dw-context' : ''} {...getRowProps(r)}>
+                    <td>{r.no}</td>
+                    <td style={{ paddingLeft: 12 + r.depth * 28 }}>{title(r)}</td>
+                    <td>{assigneesSummary(r.task.assignees)}</td>
+                    <td>{dmy(r.task.start_date)}</td>
+                    <td>{dmy(r.task.due_date) || '—'}</td>
+                    <td>{dmy(r.completedOn)}</td>
+                    <td className={r.state?.late ? 'dw-stat-late' : ''}>{r.state?.text}</td>
+                    <td className="dw-rp-cell"><Reports list={r.reports} /></td>
+                  </tr>
                 ))}
               </tbody>
             </table>

@@ -1,15 +1,9 @@
-// Báo cáo công việc theo kỳ [from, to]: chia nhóm, tình trạng, xuất Excel.
-// Nhóm đã xong / đang làm dùng chung periodGroup với Bảng công việc để hai nơi ra cùng con số.
+// Báo cáo công việc theo kỳ [from, to]: một danh sách chung, tình trạng, xuất Excel.
+// Việc nào thuộc kỳ, đã xong hay đang làm: dùng chung periodGroup với Bảng công việc để hai nơi ra cùng con số.
 import { daysBetween, todayISO } from '../../lib/dateOnly'
 import { periodGroup, completedDay } from './deptWorkFilters'
-import { treeRows, countWork, parentPath } from './deptWorkTree'
+import { treeRows, parentPath } from './deptWorkTree'
 import { assigneesSummary } from './deptWorkUtils'
-
-const GROUPS = [
-  { key: 'done', title: 'Đã hoàn thành' },
-  { key: 'doing', title: 'Chưa hoàn thành — đang thực hiện' },
-  { key: 'waiting', title: 'Chưa hoàn thành — chờ xử lý' },
-]
 
 // 'yyyy-mm-dd' → 'dd/mm/yyyy' không qua Date nên không lệch múi giờ.
 export const dmy = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '')
@@ -36,26 +30,22 @@ export function reportState(t, group, { to }, today = todayISO()) {
   return { text: group === 'waiting' ? 'Chờ xử lý' : 'Đang làm', late: false }
 }
 
-// [{ key, title, count, rows: [{ task, depth, no, state, reports }] }]. Việc cha có việc con hiện
-// bên dưới chỉ là tiêu đề: không đánh số, không đếm (giống Bảng công việc).
+// [{ task, depth, no, state, completedOn, reports }]. Việc cha có việc con hiện bên dưới chỉ là
+// tiêu đề: không đánh số (giống Bảng công việc).
 export function buildReport(tasks, entries, range, personId) {
   const byTask = new Map()
   for (const e of entries) byTask.set(String(e.task_id), [...(byTask.get(String(e.task_id)) || []), e])
   const ofPerson = (t) => !personId || !!t.assignees?.some(a => String(a.assignee_id) === String(personId))
-  return GROUPS.map(g => {
-    const tree = treeRows(tasks, () => true, t => ofPerson(t) && reportGroup(t, range) === g.key)
-    let no = 0
+  let no = 0
+  return treeRows(tasks, () => true, t => ofPerson(t) && !!reportGroup(t, range)).map(r => {
+    const group = r.context ? null : reportGroup(r.task, range)
     return {
-      ...g,
-      count: countWork(tree),
-      rows: tree.map(r => ({
-        ...r,
-        no: r.hasKids ? null : ++no,
-        // Việc cha chỉ đứng làm tiêu đề (không thuộc nhóm này) thì không ghi tình trạng/báo cáo.
-        state: r.context ? null : reportState(r.task, g.key, range),
-        completedOn: g.key === 'done' && !r.context ? completedDay(r.task) : null,
-        reports: r.context ? [] : byTask.get(String(r.task.id)) || [],
-      })),
+      ...r,
+      no: r.hasKids ? null : ++no,
+      // Việc cha chỉ đứng làm tiêu đề (không thuộc kỳ) thì không ghi tình trạng/báo cáo.
+      state: group && reportState(r.task, group, range),
+      completedOn: group === 'done' ? completedDay(r.task) : null,
+      reports: group ? byTask.get(String(r.task.id)) || [] : [],
     }
   })
 }
@@ -68,41 +58,37 @@ const HEAD = ['STT', 'Mã đầu việc', 'Công việc', 'Người nhận', 'B�
 const WIDTHS = [6, 16, 44, 28, 12, 12, 12, 22, 60]
 const HEAD_ROW = 3
 
-export function reportSheetRows(groups, range, who) {
+export function reportSheetRows(rows, range, who) {
   const aoa = [
     ['BÁO CÁO CÔNG VIỆC'],
     [`Từ ngày ${dmy(range.from)} đến ngày ${dmy(range.to)}${who ? ` — ${who}` : ''}`],
     [],
     HEAD,
   ]
-  const groupRows = [], titleRows = []
-  for (const g of groups) {
-    groupRows.push(aoa.length)
-    aoa.push([`${g.title} (${g.count})`])
-    if (!g.rows.length) aoa.push(['', '', 'Không có việc nào.'])
-    for (const r of g.rows) {
-      const t = r.task
-      if (r.hasKids) titleRows.push(aoa.length)
-      const parent = r.depth === 0 && t.parent_id ? `\n(Thuộc việc: ${parentPath(t)})` : ''
-      aoa.push([
-        r.no ?? '', t.task_code || '', `${'     '.repeat(r.depth)}${t.title}${parent}`, assigneesSummary(t.assignees),
-        dmy(t.start_date), dmy(t.due_date), dmy(r.completedOn), r.state?.text || '',
-        // Ô Excel chứa tối đa 32.767 ký tự.
-        r.reports.map(reportLine).join('\n').slice(0, 32000),
-      ])
-    }
+  const titleRows = []
+  if (!rows.length) aoa.push(['', '', 'Không có việc nào.'])
+  for (const r of rows) {
+    const t = r.task
+    if (r.hasKids) titleRows.push(aoa.length)
+    const parent = r.depth === 0 && t.parent_id ? `\n(Thuộc việc: ${parentPath(t)})` : ''
+    aoa.push([
+      r.no ?? '', t.task_code || '', `${'     '.repeat(r.depth)}${t.title}${parent}`, assigneesSummary(t.assignees),
+      dmy(t.start_date), dmy(t.due_date), dmy(r.completedOn), r.state?.text || '',
+      // Ô Excel chứa tối đa 32.767 ký tự.
+      r.reports.map(reportLine).join('\n').slice(0, 32000),
+    ])
   }
-  return { aoa, groupRows, titleRows }
+  return { aoa, titleRows }
 }
 
-export async function exportReport(groups, range, who) {
+export async function exportReport(rows, range, who) {
   const mod = await import('xlsx-js-style')
   const XLSX = mod.default || mod
-  const { aoa, groupRows, titleRows } = reportSheetRows(groups, range, who)
+  const { aoa, titleRows } = reportSheetRows(rows, range, who)
   const ws = XLSX.utils.aoa_to_sheet(aoa)
   const last = HEAD.length - 1
   ws['!cols'] = WIDTHS.map(wch => ({ wch }))
-  ws['!merges'] = [0, 1, ...groupRows].map(r => ({ s: { r, c: 0 }, e: { r, c: last } }))
+  ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: last } }))
   const line = { style: 'thin', color: { rgb: 'BFBFBF' } }
   const border = { top: line, bottom: line, left: line, right: line }
   for (let r = 0; r < aoa.length; r++) {
@@ -113,12 +99,12 @@ export async function exportReport(groups, range, who) {
         continue
       }
       ws[ref] ??= { t: 's', v: '' }
-      const strong = r === HEAD_ROW || groupRows.includes(r)
+      const head = r === HEAD_ROW
       ws[ref].s = {
         border,
-        font: { bold: strong || titleRows.includes(r) },
-        alignment: { vertical: 'top', wrapText: true, horizontal: r === HEAD_ROW || c === 0 && !strong ? 'center' : 'left' },
-        ...(strong && { fill: { fgColor: { rgb: r === HEAD_ROW ? 'D9EAD3' : 'F1F5F9' } } }),
+        font: { bold: head || titleRows.includes(r) },
+        alignment: { vertical: 'top', wrapText: true, horizontal: head || c === 0 ? 'center' : 'left' },
+        ...(head && { fill: { fgColor: { rgb: 'D9EAD3' } } }),
       }
     }
   }

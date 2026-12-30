@@ -85,8 +85,8 @@ export const DEPTWORK_GROUP = {
         {
           heading: 'Màn hình thể hiện gì?',
           items: [
-            'Danh sách việc đã hoàn thành và chưa hoàn thành từ ngày A đến ngày B, dùng làm báo cáo tuần, tháng.',
-            'Bảng chia ba nhóm: "Đã hoàn thành" (xong trong kỳ), "Chưa hoàn thành — đang thực hiện" và "Chưa hoàn thành — chờ xử lý". Số trong ngoặc là số đầu việc.',
+            'Danh sách việc của kỳ từ ngày A đến ngày B, gồm cả việc đã xong và chưa xong, dùng làm báo cáo tuần, tháng.',
+            'Tất cả nằm chung một bảng, đánh số liên tục, việc gần hạn xếp trước. Xem cột "Tình trạng" và "Hoàn thành" để biết việc nào đã xong.',
             'Nhân viên thấy việc của mình; Trưởng ban, Phó ban và quản trị viên thấy việc của cả ban.',
           ],
         },
@@ -104,7 +104,7 @@ export const DEPTWORK_GROUP = {
           items: [
             '"Tình trạng": Đã xong, Xong trễ N ngày, Đang làm, Chờ xử lý hoặc Quá hạn N ngày. Kỳ đã qua thì tính theo ngày cuối kỳ, kỳ chưa hết thì tính đến hôm nay. "chờ xác nhận" là đã báo xong nhưng người giao việc chưa kiểm tra.',
             '"Báo cáo trong kỳ": các nội dung loại "Báo cáo" đăng trong kỳ ở dòng thời gian của việc. Muốn cột này có nội dung thì mở việc → "+ Thêm nội dung" → chọn loại "Báo cáo" rồi gửi. Loại "Trao đổi" không được đưa vào.',
-            'Việc cha có việc con hiện bên dưới chỉ là tiêu đề nên không đánh số thứ tự và không đếm; dòng mờ là việc cha không thuộc nhóm đó.',
+            'Việc cha có việc con hiện bên dưới chỉ là tiêu đề nên không đánh số thứ tự; dòng mờ là việc cha không thuộc kỳ báo cáo.',
             'Không tính việc Hủy, và không tính việc có ngày bắt đầu sau kỳ báo cáo.',
           ],
         },
