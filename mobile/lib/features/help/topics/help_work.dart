@@ -35,7 +35,7 @@ const helpDeptWork = HelpGroup(
         ]),
         HelpSection('Tìm & lọc việc', [
           'Ô tìm kiếm: gõ một phần tên việc, mã / số gói thầu, tên khách hàng, người nhận hoặc mô tả, không cần dấu.',
-          'Ô "Kỳ": Tuần này, Tuần trước, Tháng này hoặc khoảng ngày tự chọn. App hiện việc đã hoàn thành và việc đang thực hiện trong kỳ đó để làm báo cáo. Tuần tính từ thứ Hai đến Chủ nhật; không tính việc Chờ xử lý và Hủy.',
+          'Ô "Kỳ": Tuần này, Tuần trước, Tháng này hoặc khoảng ngày tự chọn. App hiện chung một danh sách cả việc đã hoàn thành và việc đang thực hiện trong kỳ đó để làm báo cáo. Tuần tính từ thứ Hai đến Chủ nhật; không tính việc Chờ xử lý và Hủy.',
           'Khi xem theo kỳ, việc con vẫn nằm dưới việc cha. Việc cha có việc con hiện bên dưới chỉ là tiêu đề, không tính vào số việc trong kỳ.',
         ]),
         HelpSection('Thống kê (Trưởng/Phó ban, quản trị viên)', [

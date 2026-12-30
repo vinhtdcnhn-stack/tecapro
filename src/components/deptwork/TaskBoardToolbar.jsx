@@ -12,7 +12,7 @@ const STATUS_FILTERS = [
 // Thanh công cụ của bảng việc: trạng thái + kỳ + tìm kiếm + nút thêm.
 // Đang lọc theo kỳ thì khóa "Chờ xử lý" vì việc chưa bắt đầu không thuộc kỳ nào.
 export default function TaskBoardToolbar({
-  isMobile, filter, onFilter, period, onPeriod, range, onRange, search, onSearch, onCreate,
+  isMobile, filter, onFilter, period, onPeriod, range, onRange, count, search, onSearch, onCreate,
 }) {
   const blocked = (key) => !!period && key === 'Chờ xử lý'
   const periodSelect = (
@@ -47,9 +47,10 @@ export default function TaskBoardToolbar({
           <DateInput value={range.from} onChange={e => e.target.value && onRange({ ...range, from: e.target.value })} />
           <span>→</span>
           <DateInput value={range.to} onChange={e => e.target.value && onRange({ ...range, to: e.target.value })} />
+          <span className="dw-period-label">{count} việc</span>
         </div>
       ) : period ? (
-        <span className="dw-period-label">{fmtDate(range.from)} → {fmtDate(range.to)}</span>
+        <span className="dw-period-label">{fmtDate(range.from)} → {fmtDate(range.to)} · {count} việc</span>
       ) : null}
       <input type="search" className="dw-search" value={search} onChange={e => onSearch(e.target.value)}
         placeholder="Tìm tên việc, mã, khách hàng, người nhận…" aria-label="Tìm công việc" />

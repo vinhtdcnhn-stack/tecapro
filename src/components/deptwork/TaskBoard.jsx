@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, Fragment } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { API } from '../../config/api'
 import useIsMobile from '../contracts/useIsMobile'
@@ -56,24 +56,17 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
     if (key && filter === 'Chờ xử lý') setFilter('all')
   }
 
-  // Không lọc kỳ: một cây việc cha/con. Có kỳ: hai cây đã xong / đang làm TRONG KỲ (việc xong sau kỳ vẫn thuộc
-  // nhóm đang làm), bộ lọc trạng thái chọn nhóm nào được hiện. Việc cha có thể đứng ở cả hai nhóm làm tiêu đề.
+  // Một cây việc cha/con chung. Có kỳ thì trạng thái tính TRONG KỲ: việc xong sau kỳ vẫn là đang làm.
   const inSearch = (t) => matchesSearch(t, search)
+  const inFilter = (t) => {
+    if (!period) return filter === 'all' || t.status === filter
+    const group = periodGroup(t, range)
+    return !!group && (filter === 'all' || filter === (group === 'done' ? 'Hoàn thành' : 'Đang thực hiện'))
+  }
   // Đang tìm kiếm thì luôn mở hết để không giấu mất kết quả.
   const isCollapsed = (r) => !search.trim() && collapsed.has(String(r.task.id))
-  const tree = (match) => {
-    const rows = treeRows(tasks, inSearch, match)
-    return { count: countWork(rows), rows: hideCollapsed(rows, search.trim() ? new Set() : collapsed) }
-  }
-  const groups = (period
-    ? [
-        { key: 'done', status: 'Hoàn thành', title: 'Đã hoàn thành trong kỳ' },
-        { key: 'doing', status: 'Đang thực hiện', title: 'Đang thực hiện trong kỳ' },
-      ]
-        .filter(g => filter === 'all' || filter === g.status)
-        .map(g => ({ ...g, ...tree(t => periodGroup(t, range) === g.key) }))
-    : [{ key: 'all', ...tree(t => filter === 'all' || t.status === filter) }]
-  ).filter(g => g.rows.length)
+  const allRows = treeRows(tasks, inSearch, inFilter)
+  const rows = hideCollapsed(allRows, search.trim() ? new Set() : collapsed)
 
   // Đổi trạng thái: head/deputy/admin, NGƯỜI ĐƯỢC GIAO (cả nhóm, không riêng nhóm trưởng)
   // người giao việc hoặc nhóm trưởng việc cha — khớp guard isTaskLeadOrHead ở backend.
@@ -182,21 +175,16 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
         isMobile={isMobile}
         filter={filter} onFilter={setFilter}
         period={period} onPeriod={changePeriod}
-        range={range} onRange={setRange}
+        range={range} onRange={setRange} count={countWork(allRows)}
         search={search} onSearch={setSearch}
         onCreate={openCreate}
       />
 
-      {groups.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="dash-empty">{tasks.length ? 'Không có công việc nào khớp bộ lọc.' : 'Chưa có công việc nào.'}</p>
       ) : isMobile ? (
         <div className="dw-card-list">
-          {groups.map(g => (
-            <Fragment key={g.key}>
-            {g.title && <h3 className="dw-group-title">{g.title} ({g.count})</h3>}
-            {g.rows.map(r => <TaskCard key={r.task.id} row={r} collapsed={isCollapsed(r)} actions={actions} />)}
-            </Fragment>
-          ))}
+          {rows.map(r => <TaskCard key={r.task.id} row={r} collapsed={isCollapsed(r)} actions={actions} />)}
         </div>
       ) : (
         <div className="dw-table-wrap">
@@ -208,12 +196,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
               </tr>
             </thead>
             <tbody>
-              {groups.map(g => (
-                <Fragment key={g.key}>
-                {g.title && <tr className="dw-group-row"><td colSpan={canManage ? 7 : 6}>{g.title} ({g.count})</td></tr>}
-                {g.rows.map(r => <TaskTableRow key={r.task.id} row={r} collapsed={isCollapsed(r)} perms={perms} actions={actions} />)}
-                </Fragment>
-              ))}
+              {rows.map(r => <TaskTableRow key={r.task.id} row={r} collapsed={isCollapsed(r)} perms={perms} actions={actions} />)}
             </tbody>
           </table>
         </div>

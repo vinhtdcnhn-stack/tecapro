@@ -50,18 +50,12 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
     if (key.isNotEmpty && _filter == 'Chờ xử lý') _filter = 'Tất cả';
   });
 
-  /// Không lọc kỳ: một cây việc cha/con (`group` rỗng). Có kỳ: cây đã xong ('done') trước, đang làm
-  /// ('doing') sau; bộ lọc trạng thái chọn nhóm nào được hiện. Một việc cha có thể đứng ở cả hai nhóm.
-  List<({DwRow row, String group})> _visible(List<Json> tasks) {
-    bool search(Json t) => dwMatchesSearch(t, _q);
-    if (_period.isEmpty) {
-      return [for (final r in dwTreeRows(tasks, search, (t) => _filter == 'Tất cả' || t['status'] == _filter)) (row: r, group: '')];
-    }
-    return [
-      for (final g in [if (_filter != 'Đang thực hiện') 'done', if (_filter != 'Hoàn thành') 'doing'])
-        for (final r in dwTreeRows(tasks, search, (t) => dwPeriodGroup(t, _range) == g)) (row: r, group: g),
-    ];
-  }
+  /// Một cây việc cha/con chung. Có kỳ thì trạng thái tính TRONG KỲ: việc xong sau kỳ vẫn là đang làm.
+  List<DwRow> _visible(List<Json> tasks) => dwTreeRows(tasks, (t) => dwMatchesSearch(t, _q), (t) {
+    if (_period.isEmpty) return _filter == 'Tất cả' || t['status'] == _filter;
+    final group = dwPeriodGroup(t, _range);
+    return group != null && (_filter == 'Tất cả' || _filter == (group == 'done' ? 'Hoàn thành' : 'Đang thực hiện'));
+  });
 
   void _maybeDeepLink() {
     if (_deepLinked || widget.initialTaskId == null) return;
@@ -81,17 +75,9 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
       data: (tasks) {
         _maybeDeepLink();
         final visible = _visible(tasks);
-        // Một việc cha có thể ra hai dòng → mỗi dòng một bản sao, tra vị trí theo chính đối tượng đó.
-        final rows = <Json>[
-          for (final v in visible) {...v.row.task},
-        ];
-        final place = Map<Json, DwRow>.identity();
-        final group = Map<Json, String>.identity();
-        for (final (i, v) in visible.indexed) {
-          place[rows[i]] = v.row;
-          group[rows[i]] = v.group;
-        }
-        int countIn(String g) => dwCountWork(visible.where((v) => v.group == g).map((v) => v.row));
+        final rows = [for (final v in visible) v.task];
+        final place = Map<Json, DwRow>.identity()..addEntries(visible.map((v) => MapEntry(v.task, v)));
+        int countIn(String g) => dwCountWork(visible.where((v) => dwPeriodGroup(v.task, _range) == g));
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: FloatingActionButton.extended(
@@ -239,7 +225,7 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                   style: TextStyle(color: taskPriorityColor(t['priority']), fontWeight: FontWeight.w600),
                 ),
               ),
-              if (_period.isNotEmpty) TableCol('Trong kỳ', (t) => Text(group[t] == 'done' ? 'Đã hoàn thành' : 'Đang thực hiện')),
+              if (_period.isNotEmpty) TableCol('Trong kỳ', (t) => Text(switch (dwPeriodGroup(t, _range)) { 'done' => 'Đã hoàn thành', 'doing' => 'Đang thực hiện', _ => '—' })),
               TableCol('Bắt đầu', (t) => Text([fmtDate(t['start_date']), dwDurationText(t)].where((x) => x.isNotEmpty).join(' · '))),
               TableCol(
                 'Hạn',

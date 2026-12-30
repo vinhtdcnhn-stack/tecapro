@@ -33,10 +33,10 @@ export const DEPTWORK_GROUP = {
           items: [
             'Bốn nút Tất cả / Chờ xử lý / Đang thực hiện / Hoàn thành lọc theo trạng thái.',
             'Ô "Mọi thời gian" bên cạnh để chọn kỳ: Tuần này, Tuần trước, Tháng này, hoặc "Khoảng ngày…" để tự chọn từ ngày đến ngày. Tuần tính từ thứ Hai đến Chủ nhật.',
-            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ". Cần làm báo cáo tuần thì dùng mục "Báo cáo" ở cột trái: có thêm việc chờ xử lý, nội dung báo cáo và nút xuất Excel. Việc con vẫn thụt dưới việc cha.',
-            'Số trong ngoặc là số đầu việc: việc cha có việc con hiện bên dưới chỉ là tiêu đề, không đếm. Việc cha có việc con đã xong và việc con đang làm thì hiện ở cả hai nhóm.',
-            'Việc đang chờ xác nhận vẫn nằm ở nhóm đã hoàn thành, có dấu ⏳. Việc Chờ xử lý và việc Hủy không tính vào kỳ.',
-            'Khi xem kỳ đã qua: việc lúc đó đang làm, sau này mới xong, vẫn nằm ở nhóm "Đang thực hiện trong kỳ".',
+            'Chọn kỳ xong, bảng hiện chung cả việc đã hoàn thành và việc đang thực hiện trong kỳ, xem cột "Trạng thái" để biết việc nào đã xong. Chỉ muốn xem một loại thì bấm nút "Hoàn thành" hoặc "Đang thực hiện". Cần làm báo cáo tuần thì dùng mục "Báo cáo" ở cột trái: có thêm việc chờ xử lý, nội dung báo cáo và nút xuất Excel. Việc con vẫn thụt dưới việc cha.',
+            'Số "N việc" cạnh khoảng ngày là số đầu việc đang hiện: việc cha có việc con bên dưới chỉ là tiêu đề, không đếm.',
+            'Việc đang chờ xác nhận vẫn tính là đã hoàn thành, có dấu ⏳. Việc Chờ xử lý và việc Hủy không tính vào kỳ.',
+            'Khi xem kỳ đã qua: việc lúc đó đang làm, sau này mới xong, vẫn được tính là đang thực hiện trong kỳ đó (nút "Đang thực hiện"), dù cột "Trạng thái" ghi trạng thái hiện nay.',
           ],
         },
         {
