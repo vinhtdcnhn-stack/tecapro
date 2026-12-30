@@ -33,7 +33,8 @@ export const DEPTWORK_GROUP = {
           items: [
             'Bốn nút Tất cả / Chờ xử lý / Đang thực hiện / Hoàn thành lọc theo trạng thái.',
             'Ô "Mọi thời gian" bên cạnh để chọn kỳ: Tuần này, Tuần trước, Tháng này, hoặc "Khoảng ngày…" để tự chọn từ ngày đến ngày. Tuần tính từ thứ Hai đến Chủ nhật.',
-            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ" — đủ để chép vào báo cáo tuần. Lúc này việc con đứng thành dòng riêng, có ghi "Thuộc việc: …".',
+            'Chọn kỳ xong, bảng chia hai nhóm: "Đã hoàn thành trong kỳ" và "Đang thực hiện trong kỳ" — đủ để chép vào báo cáo tuần. Việc con vẫn thụt dưới việc cha.',
+            'Số trong ngoặc là số đầu việc: việc cha có việc con hiện bên dưới chỉ là tiêu đề, không đếm. Việc cha có việc con đã xong và việc con đang làm thì hiện ở cả hai nhóm.',
             'Việc đang chờ xác nhận vẫn nằm ở nhóm đã hoàn thành, có dấu ⏳. Việc Chờ xử lý và việc Hủy không tính vào kỳ.',
             'Khi xem kỳ đã qua: việc lúc đó đang làm, sau này mới xong, vẫn nằm ở nhóm "Đang thực hiện trong kỳ".',
           ],
@@ -58,7 +59,7 @@ export const DEPTWORK_GROUP = {
             'AI THÊM ĐƯỢC: mọi người đã nhận việc cha, người tạo việc cha, nhóm trưởng của việc cấp trên, Trưởng/Phó ban và quản trị viên. Giao được cho bất kỳ ai trong ban.',
             'GOM VIỆC ĐÃ CÓ: Trưởng/Phó ban bấm "Sửa" ở việc cần gom, chọn việc cha ở ô "Thuộc việc cha" rồi lưu. Bấm × ở ô đó để tách ra thành việc riêng.',
             'Trên bảng, việc con thụt vào dưới việc cha; bấm mũi tên ▾ để thu gọn, ▸ để mở lại. "Việc con 2/5" nghĩa là đã xong 2 trong 5 việc con (không tính việc Hủy).',
-            'Còn việc con chưa xong (kể cả đang chờ xác nhận) thì KHÔNG báo hoàn thành việc cha được; phần mềm hiện tên các việc còn lại. Việc con xong hết, người cầm việc cha vẫn phải tự báo hoàn thành.',
+            'Còn việc con chưa xong (kể cả đang chờ xác nhận) thì KHÔNG báo hoàn thành việc cha được; vì vậy ô trạng thái của việc cha tạm ẩn. Việc con xong hết thì ô hiện lại, người cầm việc cha chọn "Hoàn thành" ở đó để báo xong.',
             'Việc con đã xong mà mở lại thì việc cha đã hoàn thành cũng tự quay về "Đang thực hiện".',
             'CHUYỂN GIAI ĐOẠN (ví dụ trúng thầu, chuyển sang thi công): đừng báo hoàn thành việc cha. Mở việc cha → "Chuyển việc" cho người phụ trách giai đoạn sau; người đó bấm "Chấp nhận" là thêm và giao việc con tiếp được. Người chuyển đi không còn thấy việc, trừ khi là người tạo việc hoặc Trưởng/Phó ban.',
             'Việc cha đã hoàn thành hoặc hủy thì phải đổi về "Đang thực hiện" mới thêm được việc con. Việc còn việc con thì không xóa được.',

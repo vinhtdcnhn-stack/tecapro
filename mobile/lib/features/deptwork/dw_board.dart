@@ -50,18 +50,16 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
     if (key.isNotEmpty && _filter == 'Chờ xử lý') _filter = 'Tất cả';
   });
 
-  /// Không lọc kỳ: cây việc cha/con. Có kỳ: danh sách phẳng, nhóm đã xong trước, đang làm sau;
-  /// bộ lọc trạng thái chọn nhóm nào được hiện.
-  List<DwRow> _visible(List<Json> tasks) {
+  /// Không lọc kỳ: một cây việc cha/con (`group` rỗng). Có kỳ: cây đã xong ('done') trước, đang làm
+  /// ('doing') sau; bộ lọc trạng thái chọn nhóm nào được hiện. Một việc cha có thể đứng ở cả hai nhóm.
+  List<({DwRow row, String group})> _visible(List<Json> tasks) {
     bool search(Json t) => dwMatchesSearch(t, _q);
-    if (_period.isEmpty) return dwTreeRows(tasks, search, (t) => _filter == 'Tất cả' || t['status'] == _filter);
-    final found = tasks.where(search);
+    if (_period.isEmpty) {
+      return [for (final r in dwTreeRows(tasks, search, (t) => _filter == 'Tất cả' || t['status'] == _filter)) (row: r, group: '')];
+    }
     return [
-      for (final t in [
-        if (_filter != 'Đang thực hiện') ...found.where((t) => dwPeriodGroup(t, _range) == 'done'),
-        if (_filter != 'Hoàn thành') ...found.where((t) => dwPeriodGroup(t, _range) == 'doing'),
-      ])
-        (task: t, depth: 0, context: false),
+      for (final g in [if (_filter != 'Đang thực hiện') 'done', if (_filter != 'Hoàn thành') 'doing'])
+        for (final r in dwTreeRows(tasks, search, (t) => dwPeriodGroup(t, _range) == g)) (row: r, group: g),
     ];
   }
 
@@ -83,9 +81,17 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
       data: (tasks) {
         _maybeDeepLink();
         final visible = _visible(tasks);
-        final rows = [for (final r in visible) r.task];
-        final place = {for (final r in visible) '${r.task['id']}': r};
-        final doneInPeriod = _period.isEmpty ? 0 : rows.where((t) => dwPeriodGroup(t, _range) == 'done').length;
+        // Một việc cha có thể ra hai dòng → mỗi dòng một bản sao, tra vị trí theo chính đối tượng đó.
+        final rows = <Json>[
+          for (final v in visible) {...v.row.task},
+        ];
+        final place = Map<Json, DwRow>.identity();
+        final group = Map<Json, String>.identity();
+        for (final (i, v) in visible.indexed) {
+          place[rows[i]] = v.row;
+          group[rows[i]] = v.group;
+        }
+        int countIn(String g) => dwCountWork(visible.where((v) => v.group == g).map((v) => v.row));
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: FloatingActionButton.extended(
@@ -165,7 +171,7 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        '${_range.label}: $doneInPeriod việc đã hoàn thành · ${rows.length - doneInPeriod} việc đang thực hiện',
+                        '${_range.label}: ${countIn('done')} việc đã hoàn thành · ${countIn('doing')} việc đang thực hiện',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -179,18 +185,18 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
             ),
             rowColor: (t) => toNum(t['unread_count']) > 0 ? const Color(0x33F59E0B) : null,
             title: (t) =>
-                '${'    ' * (place['${t['id']}']!.depth - 1).clamp(0, 2)}${place['${t['id']}']!.depth > 0 ? '↳ ' : ''}'
+                '${'    ' * (place[t]!.depth - 1).clamp(0, 2)}${place[t]!.depth > 0 ? '↳ ' : ''}'
                 '${toNum(t['unread_count']) > 0 ? '● ' : ''}${dwTitle(t)}',
             subtitle: (t) => [
               // Việc con đứng riêng (không nằm dưới việc cha trên màn hình) thì ghi rõ thuộc việc nào.
-              if (place['${t['id']}']!.depth == 0 && dwParentPath(t).isNotEmpty) 'Thuộc việc: ${dwParentPath(t)}',
+              if (place[t]!.depth == 0 && dwParentPath(t).isNotEmpty) 'Thuộc việc: ${dwParentPath(t)}',
               dwAssigneesSummary(t),
             ].join('\n'),
             trailing: (t) => Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                CinPill('${t['status'] ?? ''}', taskStatusColor(t['status'])),
+                if (!dwStatusHidden(t)) CinPill('${t['status'] ?? ''}', taskStatusColor(t['status'])),
                 if (t['completion_pending'] == true) const Text('⏳ chờ xác nhận', style: TextStyle(fontSize: 11)),
               ],
             ),
@@ -200,7 +206,7 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
               text: () => dwTaskCopyText(t),
               link: '$dwBase/board?task=${t['id']}',
               // Việc cha không khớp bộ lọc, chỉ hiện để biết việc con thuộc đâu → làm mờ.
-              child: place['${t['id']}']!.context ? Opacity(opacity: 0.55, child: child) : child,
+              child: place[t]!.context ? Opacity(opacity: 0.55, child: child) : child,
             ),
             columns: [
               TableCol(
@@ -233,7 +239,7 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
                   style: TextStyle(color: taskPriorityColor(t['priority']), fontWeight: FontWeight.w600),
                 ),
               ),
-              if (_period.isNotEmpty) TableCol('Trong kỳ', (t) => Text(dwPeriodGroup(t, _range) == 'done' ? 'Đã hoàn thành' : 'Đang thực hiện')),
+              if (_period.isNotEmpty) TableCol('Trong kỳ', (t) => Text(group[t] == 'done' ? 'Đã hoàn thành' : 'Đang thực hiện')),
               TableCol('Bắt đầu', (t) => Text([fmtDate(t['start_date']), dwDurationText(t)].where((x) => x.isNotEmpty).join(' · '))),
               TableCol(
                 'Hạn',

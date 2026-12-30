@@ -147,6 +147,15 @@ void main() {
       expect(rows((x) => x['title'] == 'cháu', (_) => true), '1@0* 2@1* 3@2');
       expect(rows((x) => x['title'] == 'gốc', (_) => true), '1@0 2@1 3@2');
     });
+    test('đếm đầu việc bỏ việc cha làm tiêu đề; ẩn trạng thái khi việc con chưa xong hết', () {
+      expect(dwCountWork(dwTreeRows(tasks, (_) => true, (_) => true)), 3); // cháu, khác, việc 5
+      expect(dwCountWork(dwTreeRows(tasks, (_) => true, (x) => x['title'] == 'gốc')), 1);
+      Json p(int done, int all, [String s = 'Đang thực hiện']) => {'status': s, 'child_done_count': done, 'child_count': all};
+      expect(dwStatusHidden(p(0, 1)), isTrue);
+      expect(dwStatusHidden(p(1, 1)), isFalse);
+      expect(dwStatusHidden(p(0, 0)), isFalse);
+      expect(dwStatusHidden(p(0, 1, 'Hủy')), isFalse);
+    });
     test('chọn việc cha: không vòng lặp, tối đa 3 cấp, bỏ việc đã xong', () {
       List<Object?> ids(Json? x) => [for (final p in dwParentOptions(tasks, x)) p['id']];
       expect(ids(null), ['9', '1', '5']);

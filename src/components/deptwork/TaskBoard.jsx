@@ -8,7 +8,7 @@ import TaskDetailDrawer from './TaskDetailDrawer'
 import TaskRejectDialog from '../contracts/TaskRejectDialog'
 import { TaskTableRow, TaskCard } from './TaskBoardRow'
 import { matchesSearch, periodRange, periodGroup } from './deptWorkFilters'
-import { treeRows, hideCollapsed } from './deptWorkTree'
+import { treeRows, hideCollapsed, countWork } from './deptWorkTree'
 
 export default function TaskBoard({ currentUser, members, teams, canManage }) {
   const isMobile = useIsMobile()
@@ -56,23 +56,23 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
     if (key && filter === 'Chờ xử lý') setFilter('all')
   }
 
-  // Không lọc kỳ: một cây việc cha/con. Có kỳ: danh sách phẳng, hai nhóm đã xong / đang làm TRONG KỲ (việc xong sau
-  // kỳ vẫn thuộc nhóm đang làm), bộ lọc trạng thái chọn nhóm nào được hiện.
+  // Không lọc kỳ: một cây việc cha/con. Có kỳ: hai cây đã xong / đang làm TRONG KỲ (việc xong sau kỳ vẫn thuộc
+  // nhóm đang làm), bộ lọc trạng thái chọn nhóm nào được hiện. Việc cha có thể đứng ở cả hai nhóm làm tiêu đề.
   const inSearch = (t) => matchesSearch(t, search)
-  const flat = (list) => list.map(task => ({ task, depth: 0 }))
   // Đang tìm kiếm thì luôn mở hết để không giấu mất kết quả.
   const isCollapsed = (r) => !search.trim() && collapsed.has(String(r.task.id))
+  const tree = (match) => {
+    const rows = treeRows(tasks, inSearch, match)
+    return { count: countWork(rows), rows: hideCollapsed(rows, search.trim() ? new Set() : collapsed) }
+  }
   const groups = (period
     ? [
         { key: 'done', status: 'Hoàn thành', title: 'Đã hoàn thành trong kỳ' },
         { key: 'doing', status: 'Đang thực hiện', title: 'Đang thực hiện trong kỳ' },
       ]
         .filter(g => filter === 'all' || filter === g.status)
-        .map(g => ({ ...g, rows: flat(tasks.filter(t => inSearch(t) && periodGroup(t, range) === g.key)) }))
-    : [{
-        key: 'all',
-        rows: hideCollapsed(treeRows(tasks, inSearch, t => filter === 'all' || t.status === filter), search.trim() ? new Set() : collapsed),
-      }]
+        .map(g => ({ ...g, ...tree(t => periodGroup(t, range) === g.key) }))
+    : [{ key: 'all', ...tree(t => filter === 'all' || t.status === filter) }]
   ).filter(g => g.rows.length)
 
   // Đổi trạng thái: head/deputy/admin, NGƯỜI ĐƯỢC GIAO (cả nhóm, không riêng nhóm trưởng)
@@ -193,7 +193,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
         <div className="dw-card-list">
           {groups.map(g => (
             <Fragment key={g.key}>
-            {g.title && <h3 className="dw-group-title">{g.title} ({g.rows.length})</h3>}
+            {g.title && <h3 className="dw-group-title">{g.title} ({g.count})</h3>}
             {g.rows.map(r => <TaskCard key={r.task.id} row={r} collapsed={isCollapsed(r)} actions={actions} />)}
             </Fragment>
           ))}
@@ -210,7 +210,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
             <tbody>
               {groups.map(g => (
                 <Fragment key={g.key}>
-                {g.title && <tr className="dw-group-row"><td colSpan={canManage ? 7 : 6}>{g.title} ({g.rows.length})</td></tr>}
+                {g.title && <tr className="dw-group-row"><td colSpan={canManage ? 7 : 6}>{g.title} ({g.count})</td></tr>}
                 {g.rows.map(r => <TaskTableRow key={r.task.id} row={r} collapsed={isCollapsed(r)} perms={perms} actions={actions} />)}
                 </Fragment>
               ))}

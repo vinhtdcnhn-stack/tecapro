@@ -29,13 +29,14 @@ const helpDeptWork = HelpGroup(
           'Một việc lớn chia được thành việc con, việc cháu (tối đa 3 cấp); mỗi việc có người nhận, hạn, trạng thái riêng.',
           'Mở việc cha → mục "Việc con" → "Thêm việc con", điền tên và chọn người ở "Giao cho". Mọi người đã nhận việc cha, người tạo việc cha, nhóm trưởng việc cấp trên và Trưởng/Phó ban đều thêm được.',
           'Gom việc đã có: Trưởng/Phó ban mở việc → "Sửa công việc" → chọn ở "Thuộc việc cha".',
-          'Còn việc con chưa xong hoặc đang chờ xác nhận thì chưa báo hoàn thành việc cha được. Việc con xong hết, người cầm việc cha vẫn phải tự báo hoàn thành.',
+          'Còn việc con chưa xong hoặc đang chờ xác nhận thì chưa báo hoàn thành việc cha được, nên trạng thái việc cha tạm ẩn. Việc con xong hết thì trạng thái hiện lại, người cầm việc cha chạm vào đó để báo hoàn thành.',
           'Chuyển giai đoạn (ví dụ trúng thầu sang thi công): đừng báo hoàn thành, dùng "Chuyển việc" cho người phụ trách tiếp; người đó chấp nhận là phân việc con được.',
           'Việc còn việc con thì không xóa được.',
         ]),
         HelpSection('Tìm & lọc việc', [
           'Ô tìm kiếm: gõ một phần tên việc, mã / số gói thầu, tên khách hàng, người nhận hoặc mô tả, không cần dấu.',
           'Ô "Kỳ": Tuần này, Tuần trước, Tháng này hoặc khoảng ngày tự chọn. App hiện việc đã hoàn thành và việc đang thực hiện trong kỳ đó để làm báo cáo. Tuần tính từ thứ Hai đến Chủ nhật; không tính việc Chờ xử lý và Hủy.',
+          'Khi xem theo kỳ, việc con vẫn nằm dưới việc cha. Việc cha có việc con hiện bên dưới chỉ là tiêu đề, không tính vào số việc trong kỳ.',
         ]),
         HelpSection('Thống kê (Trưởng/Phó ban, quản trị viên)', [
           'Chọn năm để xem ban có bao nhiêu đầu việc và mỗi người làm bao nhiêu: tổng, đã xong, đang làm, chờ xử lý, quá hạn. Chạm vào số để xem danh sách việc.',

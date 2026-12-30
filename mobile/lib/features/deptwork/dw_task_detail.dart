@@ -119,24 +119,25 @@ class _Body extends ConsumerWidget {
               ),
             ),
           ),
-        info(
-          'Trạng thái',
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: canStatus ? () => _status(context, ref) : null,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(color: sb, borderRadius: BorderRadius.circular(12)),
-                child: Text(
-                  '${t['status']}${t['completion_pending'] == true ? ' · ⏳ chờ xác nhận' : ''}${canStatus ? ' ▾' : ''}',
-                  style: TextStyle(color: sf, fontWeight: FontWeight.w600, fontSize: 13),
+        if (!dwStatusHidden(t))
+          info(
+            'Trạng thái',
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: canStatus ? () => _status(context, ref) : null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: sb, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    '${t['status']}${t['completion_pending'] == true ? ' · ⏳ chờ xác nhận' : ''}${canStatus ? ' ▾' : ''}',
+                    style: TextStyle(color: sf, fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         info('Người giao', Text('${t['created_by_name'] ?? '—'}')),
         info(
           'Ưu tiên',

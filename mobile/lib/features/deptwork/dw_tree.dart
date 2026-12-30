@@ -15,7 +15,13 @@ List<Json> dwChildren(List<Json> tasks, Object? id) => tasks.where((t) => !_isRo
 /// "Việc ông › Việc cha" — rỗng nếu là việc gốc.
 String dwParentPath(Json t) => [t['grandparent_title'], t['parent_title']].where((x) => _k(x).isNotEmpty).join(' › ');
 
-typedef DwRow = ({Json task, int depth, bool context});
+typedef DwRow = ({Json task, int depth, bool context, bool hasKids});
+
+/// Số đầu việc: việc cha có việc con hiện bên dưới chỉ là tiêu đề, không đếm.
+int dwCountWork(Iterable<DwRow> rows) => rows.where((r) => !r.hasKids).length;
+
+/// Còn việc con chưa xong thì ẩn trạng thái việc cha; xong hết thì hiện lại. Việc đã Hủy vẫn hiện.
+bool dwStatusHidden(Json t) => toNum(t['child_count']) > toNum(t['child_done_count']) && t['status'] != 'Hủy';
 
 /// Xếp việc thành cây. Việc khớp tìm kiếm kéo theo việc con của nó; việc cha không khớp nhưng có
 /// việc con khớp vẫn hiện với [DwRow.context] = true. Lọc trạng thái áp cho từng việc.
@@ -39,9 +45,10 @@ List<DwRow> dwTreeRows(List<Json> tasks, bool Function(Json) search, bool Functi
   }
   final out = <DwRow>[];
   void walk(Json t, int depth) {
-    out.add((task: t, depth: depth, context: !hit.contains(_k(t['id']))));
-    for (final c in dwChildren(tasks, t['id'])) {
-      if (shown.contains(_k(c['id']))) walk(c, depth + 1);
+    final kids = dwChildren(tasks, t['id']).where((c) => shown.contains(_k(c['id']))).toList();
+    out.add((task: t, depth: depth, context: !hit.contains(_k(t['id'])), hasKids: kids.isNotEmpty));
+    for (final c in kids) {
+      walk(c, depth + 1);
     }
   }
 

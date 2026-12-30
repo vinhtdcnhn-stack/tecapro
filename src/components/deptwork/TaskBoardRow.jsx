@@ -3,7 +3,7 @@ import {
   ENTRY_TYPE_LABEL, ENTRY_TYPE_CLASS,
 } from './deptWorkUtils'
 import { durationText } from './deptWorkFilters'
-import { parentPath } from './deptWorkTree'
+import { parentPath, statusHidden } from './deptWorkTree'
 
 const STATUS_OPTS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành', 'Hủy']
 
@@ -42,6 +42,7 @@ const ParentLine = ({ row }) => row.depth === 0 && row.task.parent_id
   && <div className="dw-parent-line">↳ Thuộc việc: {parentPath(row.task)}</div>
 
 function StatusCell({ t, perms, actions }) {
+  if (statusHidden(t)) return null
   return (
     <div className="dw-status-cell">
       {perms.canChangeStatus(t) ? (
@@ -122,7 +123,7 @@ export function TaskCard({ row, collapsed, actions }) {
           {t.task_code && <span className="dw-code">{t.task_code}</span>}
           {t.title}
         </span>
-        <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
+        {!statusHidden(t) && <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>}
         {/* Mobile: chỉ hiện dấu chờ; thao tác xác nhận làm trong khung chi tiết */}
         {t.completion_pending && <span className="dw-await-mark" title={awaitTitle(t)}>⏳</span>}
       </div>

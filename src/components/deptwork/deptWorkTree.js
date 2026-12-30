@@ -50,6 +50,13 @@ export function treeRows(tasks, matchSearch, matchFilter) {
   return out
 }
 
+// Số đầu việc của một danh sách cây: việc cha có việc con hiện bên dưới chỉ là tiêu đề, không đếm.
+export const countWork = (rows) => rows.filter(r => !r.hasKids).length
+
+// Còn việc con chưa xong thì chưa chốt được việc cha → ẩn ô trạng thái của việc cha; việc con
+// xong hết ô hiện lại. Việc cha đã Hủy vẫn hiện để biết là đã hủy.
+export const statusHidden = (t) => t.child_count > t.child_done_count && t.status !== 'Hủy'
+
 // Bỏ các dòng nằm dưới việc đang thu gọn.
 export function hideCollapsed(rows, collapsed) {
   let limit = Infinity
