@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
 import { HEAD_POSITION_IDS } from '../auth/positionIds.js'
 import { DEPT_DU_AN_CGCN } from '../auth/departmentIds.js'
+import { upperRole } from '../services/deptWorkTree.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Phân quyền cho module Quản lý công việc — Ban KT Cơ điện (department id 7).
@@ -81,11 +82,16 @@ export async function isHeadOrDeputy(req, res, next) {
 
 // ── Phạm vi XEM việc ─────────────────────────────────────────────────────────
 // Trưởng/Phó ban + admin: xem việc của cả ban. Nhân viên: chỉ việc mình đang được giao
-// (is_active — gồm cả lượt chuyển đến đang chờ nhận) hoặc việc mình tạo.
+// (is_active — gồm cả lượt chuyển đến đang chờ nhận) hoặc việc mình tạo, KÈM mọi việc con/cháu
+// bên dưới (không ngược lại: người làm việc con không xem được việc cha).
 // Điều kiện SQL cho nhân viên, dùng với bảng dept_work_task bí danh `t`; ph = '$n' của user id.
-export const ownTaskSql = (ph) => `(t.created_by = ${ph} OR EXISTS (
-  SELECT 1 FROM dept_work_assignment va
-   WHERE va.task_id = t.id AND va.assignee_id = ${ph} AND va.is_active))`
+// Việc cấp trên dò tối đa 2 bậc vì cây chỉ có 3 cấp (MAX_LEVEL trong services/deptWorkTree.js).
+export const ownTaskSql = (ph) => `EXISTS (
+  SELECT 1 FROM dept_work_task vt
+   WHERE vt.id IN (t.id, t.parent_id, (SELECT vp.parent_id FROM dept_work_task vp WHERE vp.id = t.parent_id))
+     AND (vt.created_by = ${ph} OR EXISTS (
+       SELECT 1 FROM dept_work_assignment va
+        WHERE va.task_id = vt.id AND va.assignee_id = ${ph} AND va.is_active)))`
 
 // true/false = được/không được xem; null = việc không tồn tại.
 export async function userCanViewTask(user, taskId) {
@@ -113,7 +119,7 @@ export function canViewTask(param = 'id') {
 }
 
 // Đổi TRẠNG THÁI việc: người ĐANG ĐƯỢC GIAO (mọi người trong nhóm, không chỉ nhóm
-// trưởng), NGƯỜI GIAO việc, trưởng/phó phòng hoặc admin. Người được giao chỉ tự báo
+// trưởng), NGƯỜI GIAO việc, nhóm trưởng việc cấp trên, trưởng/phó phòng hoặc admin. Người được giao chỉ tự báo
 // "Hoàn thành" → việc vào diện CHỜ XÁC NHẬN (deptWorkStatusController áp luật đó).
 export function isTaskLeadOrHead(param = 'id') {
   return async (req, res, next) => {
@@ -132,8 +138,8 @@ export function isTaskLeadOrHead(param = 'id') {
           LIMIT 1`,
         [taskId, req.user.id],
       )
-      if (rows.length) return next()
-      FORBIDDEN(res, 'Chỉ người được giao, người giao việc hoặc trưởng/phó phòng mới được đổi trạng thái.')
+      if (rows.length || (await upperRole(taskId, req.user.id)).lead) return next()
+      FORBIDDEN(res, 'Chỉ người được giao, người giao việc, nhóm trưởng việc cha hoặc trưởng/phó phòng mới được đổi trạng thái.')
     } catch (err) { next(err) }
   }
 }
@@ -156,7 +162,8 @@ export function isAssigneeOf(param = 'id') {
   }
 }
 
-// Trưởng/phó phòng HOẶC người đang được giao việc. Gác upload đính kèm cho việc.
+// Trưởng/phó phòng, người đang được giao HOẶC người tạo việc (người tạo việc con giao cho người
+// khác vẫn phải đính kèm được tệp lúc tạo). Gác upload đính kèm cho việc.
 export function isHeadDeputyOrAssignee(param = 'id') {
   return async (req, res, next) => {
     try {
@@ -166,11 +173,13 @@ export function isHeadDeputyOrAssignee(param = 'id') {
       if (await queryIsHeadOrDeputy(req.user.id)) return next()
       const { rows } = await pool.query(
         `SELECT 1 FROM dept_work_assignment
-          WHERE task_id = $1 AND assignee_id = $2 AND is_active LIMIT 1`,
+          WHERE task_id = $1 AND assignee_id = $2 AND is_active
+         UNION ALL
+         SELECT 1 FROM dept_work_task WHERE id = $1 AND created_by = $2 LIMIT 1`,
         [taskId, req.user.id],
       )
       if (rows.length) return next()
-      FORBIDDEN(res, 'Chỉ trưởng/phó phòng hoặc người được giao việc mới được thực hiện thao tác này.')
+      FORBIDDEN(res, 'Chỉ trưởng/phó phòng, người giao hoặc người được giao việc mới được thực hiện thao tác này.')
     } catch (err) { next(err) }
   }
 }

@@ -6,14 +6,18 @@ import { userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
 import { BASE_SELECT } from './deptWorkSelect.js'
 import { invalidateDashboardsForDeptWorkTask } from '../services/cacheKeys.js'
 import { deptTaskLink } from '../services/notifyLinks.js'
+import {
+  withTree, TreeError, assertChildrenDone, reopenAncestors, upperRole, upperLeadIds, attachUpper,
+} from '../services/deptWorkTree.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TRẠNG THÁI + XÁC NHẬN HOÀN THÀNH của việc phòng — cùng luật với công việc hợp đồng
 // (taskStatusController.js):
 //   • Người ĐANG ĐƯỢC GIAO tự đổi trạng thái việc của mình. Chọn "Hoàn thành" mà không
 //     có quyền xác nhận → việc gắn cờ chờ xác nhận (completion_pending).
-//   • Người GIAO việc (created_by) / trưởng-phó phòng / admin bấm "Xác nhận" để chốt,
+//   • Người GIAO việc (created_by) / nhóm trưởng việc cha / trưởng-phó phòng / admin bấm "Xác nhận" để chốt,
 //     hoặc "Chưa đạt" KÈM LÝ DO → việc về "Đang thực hiện", lý do vào dòng thời gian.
+//   • Việc có việc con: xem quy tắc cha/con ở services/deptWorkTree.js.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const STATUSES = new Set(['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành', 'Hủy'])
@@ -29,11 +33,13 @@ async function roleOf(taskId, user) {
   if (!task) return null
   const uid = Number(user?.id)
   const isHead = await userIsHeadOrDeputy(uid, user?.role)   // đã gộp admin
+  const upper = await upperRole(taskId, uid)
   return {
     task,
     isCreator: Number(task.created_by) === uid,
-    // Người giao việc kiểm soát kết quả; trưởng/phó phòng + admin dự phòng.
-    canConfirm: isHead || Number(task.created_by) === uid,
+    // Người giao việc kiểm soát kết quả; nhóm trưởng việc cha (việc con có thể do người giữ việc
+    // cha TRƯỚC khi chuyển giao tạo ra) + trưởng/phó phòng + admin dự phòng.
+    canConfirm: isHead || upper.lead || Number(task.created_by) === uid,
   }
 }
 
@@ -47,7 +53,25 @@ async function doerIds(taskId, task, exceptUserId) {
 async function respondTask(res, id) {
   const full = await pool.query(`${BASE_SELECT} WHERE t.id = $1`, [id])
   if (!full.rows.length) return res.status(404).json({ error: 'Không tìm thấy công việc.' })
+  await attachUpper(full.rows, res.req.user.id)
   return res.json(full.rows[0])
+}
+
+// Việc cha bị mở lại theo việc con: ghi vào dòng thời gian việc cha + làm mới dashboard.
+export function announceReopened(parents, childTitle, actorId) {
+  for (const p of parents) {
+    invalidateDashboardsForDeptWorkTask(p.id)
+    postDeptWorkEntry({
+      taskId: p.id, type: 'discussion', authorId: actorId,
+      content: `↩ Công việc tự quay lại "Đang thực hiện" vì việc con "${childTitle}" chưa xong.`,
+    }).catch(e => console.error('deptWork reopen parent entry:', e))
+  }
+}
+
+export function sendError(res, err, tag, message) {
+  if (err instanceof TreeError) return res.status(err.status).json({ error: err.message })
+  console.error(`deptWork ${tag}:`, err)
+  if (!res.headersSent) res.status(500).json({ error: message })
 }
 
 // PUT /dept-work/tasks/:id/status  { status }
@@ -65,28 +89,34 @@ export async function updateTaskStatus(req, res) {
     }
 
     const pending = status === DONE && !canConfirm
-    await pool.query(
-      `UPDATE dept_work_task SET
-         status = $1,
-         completed_at = CASE WHEN $1::varchar = 'Hoàn thành' THEN COALESCE(completed_at, now()) ELSE NULL END,
-         completion_pending      = $2,
-         completion_requested_by = CASE WHEN $2 THEN $3::int ELSE NULL END,
-         completion_requested_at = CASE WHEN $2 THEN now() ELSE NULL END,
-         completion_approved_by  = CASE WHEN $1::varchar = 'Hoàn thành' AND NOT $2 THEN $3::int ELSE NULL END,
-         completion_approved_at  = CASE WHEN $1::varchar = 'Hoàn thành' AND NOT $2 THEN now() ELSE NULL END,
-         updated_at = now()
-       WHERE id = $4`,
-      [status, pending, req.user.id, id],
-    )
+    const reopened = await withTree(async (client) => {
+      if (status === DONE) await assertChildrenDone(client, id)
+      await client.query(
+        `UPDATE dept_work_task SET
+           status = $1,
+           completed_at = CASE WHEN $1::varchar = 'Hoàn thành' THEN COALESCE(completed_at, now()) ELSE NULL END,
+           completion_pending      = $2,
+           completion_requested_by = CASE WHEN $2 THEN $3::int ELSE NULL END,
+           completion_requested_at = CASE WHEN $2 THEN now() ELSE NULL END,
+           completion_approved_by  = CASE WHEN $1::varchar = 'Hoàn thành' AND NOT $2 THEN $3::int ELSE NULL END,
+           completion_approved_at  = CASE WHEN $1::varchar = 'Hoàn thành' AND NOT $2 THEN now() ELSE NULL END,
+           updated_at = now()
+         WHERE id = $4`,
+        [status, pending, req.user.id, id],
+      )
+      // Báo xong mà còn chờ xác nhận thì vẫn tính là chưa xong.
+      return (status === DONE && !pending) || status === 'Hủy' ? [] : reopenAncestors(client, id)
+    })
     await respondTask(res, id)
     // Trạng thái/cờ chờ duyệt đổi → dòng việc trên dashboard theo dõi đổi theo.
     invalidateDashboardsForDeptWorkTask(id)
+    announceReopened(reopened, task.title, req.user.id)
 
     if (status === task.status && !pending) return
     const actor = await userName(req.user.id)
     if (pending) {
-      // Báo người giao việc + trưởng/phó phòng: cần vào xác nhận.
-      const to = [...new Set([Number(task.created_by), ...await headIds()])]
+      // Báo người giao việc + nhóm trưởng việc cha + trưởng/phó phòng: cần vào xác nhận.
+      const to = [...new Set([Number(task.created_by), ...await upperLeadIds(id), ...await headIds()])]
         .filter(uid => uid && uid !== Number(req.user.id))
       if (to.length) {
         notifyAction(to, `${actor} báo ĐÃ HOÀN THÀNH công việc:\n${task.title}\n`
@@ -100,8 +130,7 @@ export async function updateTaskStatus(req, res) {
       }
     }
   } catch (err) {
-    console.error('deptWork updateTaskStatus:', err)
-    if (!res.headersSent) res.status(500).json({ error: 'Không thể đổi trạng thái.' })
+    sendError(res, err, 'updateTaskStatus', 'Không thể đổi trạng thái.')
   }
 }
 
@@ -117,14 +146,17 @@ export async function confirmCompletion(req, res) {
     if (!rel.task.completion_pending) {
       return res.status(400).json({ error: 'Công việc này không ở trạng thái chờ xác nhận.' })
     }
-    await pool.query(
-      `UPDATE dept_work_task SET
-         status = 'Hoàn thành', completed_at = COALESCE(completed_at, now()),
-         completion_pending = false, completion_approved_by = $1, completion_approved_at = now(),
-         updated_at = now()
-       WHERE id = $2`,
-      [req.user.id, id],
-    )
+    await withTree(async (client) => {
+      await assertChildrenDone(client, id)
+      await client.query(
+        `UPDATE dept_work_task SET
+           status = 'Hoàn thành', completed_at = COALESCE(completed_at, now()),
+           completion_pending = false, completion_approved_by = $1, completion_approved_at = now(),
+           updated_at = now()
+         WHERE id = $2`,
+        [req.user.id, id],
+      )
+    })
     await respondTask(res, id)
     // Chốt/trả lại → dòng việc rời hoặc quay lại bảng theo dõi → làm mới cache dashboard.
     invalidateDashboardsForDeptWorkTask(id)
@@ -143,8 +175,7 @@ export async function confirmCompletion(req, res) {
       skipUserIds: doers,
     }).catch(e => console.error('deptWork confirm entry:', e))
   } catch (err) {
-    console.error('deptWork confirmCompletion:', err)
-    if (!res.headersSent) res.status(500).json({ error: 'Không thể xác nhận hoàn thành.' })
+    sendError(res, err, 'confirmCompletion', 'Không thể xác nhận hoàn thành.')
   }
 }
 
@@ -163,18 +194,22 @@ export async function rejectCompletion(req, res) {
       return res.status(400).json({ error: 'Công việc này không ở trạng thái chờ xác nhận.' })
     }
     const count = Number(rel.task.completion_reject_count || 0) + 1
-    await pool.query(
-      `UPDATE dept_work_task SET
-         status = 'Đang thực hiện', completed_at = NULL,
-         completion_pending = false, completion_approved_by = NULL, completion_approved_at = NULL,
-         completion_reject_reason = $1, completion_reject_count = $2,
-         updated_at = now()
-       WHERE id = $3`,
-      [reason, count, id],
-    )
+    const reopened = await withTree(async (client) => {
+      await client.query(
+        `UPDATE dept_work_task SET
+           status = 'Đang thực hiện', completed_at = NULL,
+           completion_pending = false, completion_approved_by = NULL, completion_approved_at = NULL,
+           completion_reject_reason = $1, completion_reject_count = $2,
+           updated_at = now()
+         WHERE id = $3`,
+        [reason, count, id],
+      )
+      return reopenAncestors(client, id)
+    })
     await respondTask(res, id)
     // Chốt/trả lại → dòng việc rời hoặc quay lại bảng theo dõi → làm mới cache dashboard.
     invalidateDashboardsForDeptWorkTask(id)
+    announceReopened(reopened, rel.task.title, req.user.id)
 
     // Báo NGƯỜI THỰC HIỆN: việc bị trả lại, cần làm tiếp → notifyAction (🔔) kèm lý do.
     const doers = await doerIds(id, rel.task, req.user.id)
@@ -190,7 +225,6 @@ export async function rejectCompletion(req, res) {
       skipUserIds: doers,
     }).catch(e => console.error('deptWork reject entry:', e))
   } catch (err) {
-    console.error('deptWork rejectCompletion:', err)
-    if (!res.headersSent) res.status(500).json({ error: 'Không thể trả lại công việc.' })
+    sendError(res, err, 'rejectCompletion', 'Không thể trả lại công việc.')
   }
 }

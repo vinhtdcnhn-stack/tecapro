@@ -4,6 +4,8 @@ import Linkify from '../common/Linkify'
 import { Field } from '../contracts/MobileEditSheet'
 import HandoffModal from './HandoffModal'
 import TaskTimeline from './TaskTimeline'
+import SubtaskSection from './SubtaskSection'
+import { parentPath } from './deptWorkTree'
 import { API, API_BASE } from '../../config/api'
 import { fmtDate, ACCEPT_LABEL } from './deptWorkUtils'
 import { durationText } from './deptWorkFilters'
@@ -13,7 +15,7 @@ const fmtSize = (b) => !b ? '' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 102
 // Ngăn xem chi tiết việc: thông tin, người nhận (★ nhóm trưởng + trạng thái nhận), đính kèm.
 // Desktop = drawer phải; mobile = toàn màn hình (CSS).
 export default function TaskDetailDrawer({
-  taskId, currentUser, canManage, members = [],
+  taskId, currentUser, canManage, members = [], tasks = [], onOpenTask, onAddChild,
   onConfirmDone, onRejectDone, onClose, onEdit, onChanged, onRead,
 }) {
   const [task, setTask] = useState(null)
@@ -46,10 +48,13 @@ export default function TaskDetailDrawer({
 
   // Lượt giao đang active của user hiện tại (pending = đang được chuyển tới; accepted = đang giữ).
   const myAsg = task?.assignees?.find(a => a.assignee_id === currentUser?.id)
-  // Được upload nếu là head/deputy/admin hoặc người đang được giao việc.
-  const canUpload = canManage || !!myAsg
-  // Xác nhận / trả lại kết quả: trưởng-phó phòng, admin, hoặc chính người giao việc.
-  const canConfirm = canManage || Number(task?.created_by) === Number(currentUser?.id)
+  const isCreator = Number(task?.created_by) === Number(currentUser?.id)
+  // Được upload nếu là head/deputy/admin, người đang được giao hoặc người tạo việc.
+  const canUpload = canManage || !!myAsg || isCreator
+  // Xác nhận / trả lại kết quả: trưởng-phó phòng, admin, nhóm trưởng việc cha, hoặc chính người giao việc.
+  const canConfirm = canManage || !!task?.is_upper_lead || isCreator
+  // Người làm việc con chỉ biết tên việc cha; bấm mở được khi việc cha có trong danh sách của mình.
+  const canOpenParent = tasks.some(t => String(t.id) === String(task?.parent_id))
 
   async function postAction(path, body) {
     try {
@@ -131,6 +136,14 @@ export default function TaskDetailDrawer({
           )}
 
           <dl className="dw-detail-grid">
+            {task.parent_id && (
+              <>
+                <dt>Thuộc việc</dt>
+                <dd>{canOpenParent
+                  ? <button type="button" className="dw-link" onClick={() => onOpenTask(task.parent_id)}>{parentPath(task)}</button>
+                  : parentPath(task)}</dd>
+              </>
+            )}
             <dt>Người giao</dt><dd>{task.created_by_name || '—'}</dd>
             {task.task_code && <><dt>Mã đầu việc</dt><dd>{task.task_code}</dd></>}
             <dt>Ngày bắt đầu</dt><dd>{fmtDate(task.start_date)}{durationText(task) && ` (${durationText(task)})`}</dd>
@@ -167,6 +180,11 @@ export default function TaskDetailDrawer({
           )}
 
           {task.description && <Section title="Mô tả"><p className="dw-pre"><Linkify text={task.description} onNavigate={onClose} /></p></Section>}
+
+          <SubtaskSection
+            task={task} tasks={tasks} currentUser={currentUser} canManage={canManage}
+            onOpenTask={onOpenTask} onAddChild={onAddChild}
+          />
 
           <Section title={`Người nhận (${task.assignees?.length || 0})`}>
             {task.assignees?.length ? (

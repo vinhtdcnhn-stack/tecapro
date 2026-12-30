@@ -15,15 +15,23 @@ const helpDeptWork = HelpGroup(
         HelpSection('Mở phân hệ', [
           'Chạm "Công việc" ở thanh điều hướng → "Dự án và chuyển giao công nghệ".',
           'Các mục ở trên cùng: "Bảng công việc", "Nhật ký" (ghi việc làm hằng ngày), "Năng lực" (khối lượng việc từng người). Trưởng/Phó ban và quản trị viên có thêm "Thống kê".',
-          'Nhân viên chỉ thấy việc đang giao cho mình (kể cả việc vừa chuyển đến, đang chờ nhận) và việc mình tạo. Trưởng/Phó ban và quản trị viên thấy việc của cả ban.',
+          'Nhân viên chỉ thấy việc đang giao cho mình (kể cả việc vừa chuyển đến, đang chờ nhận) và việc mình tạo, kèm các việc con bên dưới. Trưởng/Phó ban và quản trị viên thấy việc của cả ban.',
         ]),
         HelpSection('Giao & theo dõi việc', [
           'Bấm "Thêm công việc" để tạo việc: tên, mã đầu việc / số gói thầu (không bắt buộc), ngày bắt đầu, hạn, người thực hiện, mô tả, tệp đính kèm.',
           'Tạo xong, chỉ Trưởng/Phó ban và quản trị viên sửa được ngày bắt đầu và mã đầu việc.',
           'Đổi người nhận: Trưởng/Phó ban mở việc → "Sửa công việc", chọn lại ở mục "Giao cho" rồi lưu. Người bị bỏ không còn xem được việc đó nữa.',
-          'Việc dài hạn (vài tháng đến cả năm) chỉ tạo MỘT đầu việc rồi đăng "Báo cáo" vào dòng thời gian của việc mỗi khi có tiến triển, không tạo việc mới cho từng giai đoạn.',
+          'Việc dài hạn (vài tháng đến cả năm) tạo MỘT đầu việc rồi đăng "Báo cáo" vào dòng thời gian mỗi khi có tiến triển. Phần nào giao riêng cho người khác thì tạo việc con trong việc đó.',
           'Chạm một việc để mở chi tiết: cập nhật trạng thái, đính kèm tệp, viết trao đổi (báo cáo / chỉ đạo / trao đổi, kèm ảnh).',
           'Việc có trao đổi mới bạn chưa đọc sẽ được tô nổi bật.',
+        ]),
+        HelpSection('Việc cha, việc con', [
+          'Một việc lớn chia được thành việc con, việc cháu (tối đa 3 cấp); mỗi việc có người nhận, hạn, trạng thái riêng.',
+          'Mở việc cha → mục "Việc con" → "Thêm việc con", điền tên và chọn người ở "Giao cho". Mọi người đã nhận việc cha, người tạo việc cha, nhóm trưởng việc cấp trên và Trưởng/Phó ban đều thêm được.',
+          'Gom việc đã có: Trưởng/Phó ban mở việc → "Sửa công việc" → chọn ở "Thuộc việc cha".',
+          'Còn việc con chưa xong hoặc đang chờ xác nhận thì chưa báo hoàn thành việc cha được. Việc con xong hết, người cầm việc cha vẫn phải tự báo hoàn thành.',
+          'Chuyển giai đoạn (ví dụ trúng thầu sang thi công): đừng báo hoàn thành, dùng "Chuyển việc" cho người phụ trách tiếp; người đó chấp nhận là phân việc con được.',
+          'Việc còn việc con thì không xóa được.',
         ]),
         HelpSection('Tìm & lọc việc', [
           'Ô tìm kiếm: gõ một phần tên việc, mã / số gói thầu, tên khách hàng, người nhận hoặc mô tả, không cần dấu.',

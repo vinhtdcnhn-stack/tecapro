@@ -17,6 +17,7 @@ import 'dw_data.dart';
 import 'dw_filters.dart';
 import 'dw_task_detail.dart';
 import 'dw_task_form.dart';
+import 'dw_tree.dart';
 
 /// Bảng công việc của phòng (bản app của `TaskBoard`): tìm kiếm, lọc trạng thái + kỳ, thẻ/bảng việc (chấm đỏ =
 /// có nội dung chưa đọc, ⏳ = chờ xác nhận hoàn thành), chạm mở trang chi tiết.
@@ -49,13 +50,18 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
     if (key.isNotEmpty && _filter == 'Chờ xử lý') _filter = 'Tất cả';
   });
 
-  /// Có kỳ: nhóm đã xong trước, đang làm sau; bộ lọc trạng thái chọn nhóm nào được hiện.
-  List<Json> _visible(List<Json> tasks) {
-    final found = tasks.where((t) => dwMatchesSearch(t, _q));
-    if (_period.isEmpty) return found.where((t) => _filter == 'Tất cả' || t['status'] == _filter).toList();
+  /// Không lọc kỳ: cây việc cha/con. Có kỳ: danh sách phẳng, nhóm đã xong trước, đang làm sau;
+  /// bộ lọc trạng thái chọn nhóm nào được hiện.
+  List<DwRow> _visible(List<Json> tasks) {
+    bool search(Json t) => dwMatchesSearch(t, _q);
+    if (_period.isEmpty) return dwTreeRows(tasks, search, (t) => _filter == 'Tất cả' || t['status'] == _filter);
+    final found = tasks.where(search);
     return [
-      if (_filter != 'Đang thực hiện') ...found.where((t) => dwPeriodGroup(t, _range) == 'done'),
-      if (_filter != 'Hoàn thành') ...found.where((t) => dwPeriodGroup(t, _range) == 'doing'),
+      for (final t in [
+        if (_filter != 'Đang thực hiện') ...found.where((t) => dwPeriodGroup(t, _range) == 'done'),
+        if (_filter != 'Hoàn thành') ...found.where((t) => dwPeriodGroup(t, _range) == 'doing'),
+      ])
+        (task: t, depth: 0, context: false),
     ];
   }
 
@@ -76,7 +82,9 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
       onRetry: () => ref.invalidate(dwTasksProvider),
       data: (tasks) {
         _maybeDeepLink();
-        final rows = _visible(tasks);
+        final visible = _visible(tasks);
+        final rows = [for (final r in visible) r.task];
+        final place = {for (final r in visible) '${r.task['id']}': r};
         final doneInPeriod = _period.isEmpty ? 0 : rows.where((t) => dwPeriodGroup(t, _range) == 'done').length;
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -170,8 +178,14 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
               ),
             ),
             rowColor: (t) => toNum(t['unread_count']) > 0 ? const Color(0x33F59E0B) : null,
-            title: (t) => '${toNum(t['unread_count']) > 0 ? '● ' : ''}${dwTitle(t)}',
-            subtitle: (t) => dwAssigneesSummary(t),
+            title: (t) =>
+                '${'    ' * (place['${t['id']}']!.depth - 1).clamp(0, 2)}${place['${t['id']}']!.depth > 0 ? '↳ ' : ''}'
+                '${toNum(t['unread_count']) > 0 ? '● ' : ''}${dwTitle(t)}',
+            subtitle: (t) => [
+              // Việc con đứng riêng (không nằm dưới việc cha trên màn hình) thì ghi rõ thuộc việc nào.
+              if (place['${t['id']}']!.depth == 0 && dwParentPath(t).isNotEmpty) 'Thuộc việc: ${dwParentPath(t)}',
+              dwAssigneesSummary(t),
+            ].join('\n'),
             trailing: (t) => Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -181,9 +195,19 @@ class _DeptTaskBoardState extends ConsumerState<DeptTaskBoard> {
               ],
             ),
             onTap: (t) => openDeptTask(context, '${t['id']}'),
-            wrap: (t, child) =>
-                CopyMenu(title: '${t['title'] ?? ''}', text: () => dwTaskCopyText(t), link: '$dwBase/board?task=${t['id']}', child: child),
+            wrap: (t, child) => CopyMenu(
+              title: '${t['title'] ?? ''}',
+              text: () => dwTaskCopyText(t),
+              link: '$dwBase/board?task=${t['id']}',
+              // Việc cha không khớp bộ lọc, chỉ hiện để biết việc con thuộc đâu → làm mờ.
+              child: place['${t['id']}']!.context ? Opacity(opacity: 0.55, child: child) : child,
+            ),
             columns: [
+              TableCol(
+                'Việc con',
+                (t) => Text(toNum(t['child_count']) > 0 ? 'xong ${t['child_done_count']}/${t['child_count']}' : '—'),
+                cardIf: (t) => toNum(t['child_count']) > 0,
+              ),
               TableCol(
                 'Nhóm / nguồn',
                 (t) => Wrap(

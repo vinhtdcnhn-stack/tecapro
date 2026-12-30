@@ -12,6 +12,7 @@ import { bumpLive } from '../services/eventBus.js'
 import { invalidateUserDashboards, invalidateDashboardsForDeptWorkTask } from '../services/cacheKeys.js'
 import { canDeleteEntry, ENTRY_DELETE_DENIED } from '../utils/entryDelete.js'
 import { deptTaskLink } from '../services/notifyLinks.js'
+import { upperRole } from '../services/deptWorkTree.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads')
@@ -21,7 +22,7 @@ const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads')
 // Quyết định / Trao đổi theo luồng thời gian. Thay panel "Vấn đề" cũ.
 //
 // Quyền đăng theo vai trò (gác ở controller; route chỉ chặn người ngoài phòng):
-//   • directive (chỉ đạo) / decision (quyết định) → trưởng/phó phòng HOẶC nhóm trưởng việc
+//   • directive (chỉ đạo) / decision (quyết định) → trưởng/phó phòng HOẶC nhóm trưởng việc (hoặc việc cha)
 //   • report (báo cáo)                            → người đang được giao việc HOẶC trưởng/phó
 //   • discussion (trao đổi)                       → mọi người liên quan (người tạo/được giao/trưởng phó)
 //
@@ -81,19 +82,21 @@ async function attachImages(entries) {
 
 // Vai trò của người dùng đối với một việc — để áp luật đăng + xác định liên quan.
 async function relationOf(taskId, userId, userRole) {
-  const [task, asg, head] = await Promise.all([
+  const [task, asg, head, upper] = await Promise.all([
     pool.query('SELECT created_by FROM dept_work_task WHERE id = $1', [taskId]),
     pool.query(
       'SELECT is_lead FROM dept_work_assignment WHERE task_id = $1 AND assignee_id = $2 AND is_active LIMIT 1',
       [taskId, userId],
     ),
     userIsHeadOrDeputy(userId, userRole),
+    upperRole(taskId, userId),
   ])
   if (!task.rows.length) return null
   return {
     isCreator: task.rows[0].created_by === userId,
     isAssignee: asg.rows.length > 0,
-    isLead: !!asg.rows[0]?.is_lead,
+    isLead: !!asg.rows[0]?.is_lead || upper.lead,
+    isUpper: upper.member,
     isHead: head,
   }
 }
@@ -102,7 +105,7 @@ function canPost(type, r) {
   if (!r) return false
   if (type === 'directive' || type === 'decision') return r.isHead || r.isLead
   if (type === 'report') return r.isAssignee || r.isHead
-  return r.isHead || r.isCreator || r.isAssignee // discussion
+  return r.isHead || r.isCreator || r.isAssignee || r.isUpper // discussion
 }
 
 // Ghi mốc đã đọc cho viewer ở một việc (để hết nhấp nháy mục chưa đọc).

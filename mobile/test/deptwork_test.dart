@@ -4,6 +4,7 @@ import 'package:qlda_mobile/core/ui/timeline.dart';
 import 'package:qlda_mobile/core/ui/date_range_sheet.dart';
 import 'package:qlda_mobile/features/deptwork/dw_data.dart';
 import 'package:qlda_mobile/features/deptwork/dw_filters.dart';
+import 'package:qlda_mobile/features/deptwork/dw_tree.dart';
 
 AppUser _u(int id, {String role = '2', List<int> pos = const []}) => AppUser.fromJson({
   'id': id,
@@ -116,6 +117,57 @@ void main() {
     expect(dwDurationText(t, today: '2026-12-29'), 'đã 2 ngày');
     expect(dwDurationText({...t, 'status': 'Hoàn thành', 'completed_at': '2026-12-28T03:00:00Z'}), 'làm trong 1 ngày');
     expect(dwTitle(t), '[TBMT-05] Điều hòa');
+  });
+
+  group('việc cha / việc con', () {
+    Json t(Object id, Object? parent, int level, {String s = 'Đang thực hiện', String title = '', Object? by}) => {
+      'id': '$id',
+      'parent_id': parent == null ? null : '$parent',
+      'level': level,
+      'status': s,
+      'title': title,
+      'created_by': by,
+      'assignees': <Object>[],
+    };
+    final tasks = [
+      t(3, 2, 3, title: 'cháu'),
+      t(9, null, 1, title: 'khác'),
+      t(1, null, 1, title: 'gốc'),
+      t(2, 1, 2, title: 'con', s: 'Hoàn thành'),
+      t(5, 4, 2, title: 'con của việc không xem được'),
+    ];
+    String rows(bool Function(Json) q, bool Function(Json) f) =>
+        dwTreeRows(tasks, q, f).map((r) => '${r.task['id']}@${r.depth}${r.context ? '*' : ''}').join(' ');
+
+    test('xếp cây theo vị trí việc đứng đầu; cha không xem được thì con đứng riêng', () {
+      expect(rows((_) => true, (_) => true), '1@0 2@1 3@2 9@0 5@0');
+    });
+    test('lọc giữ việc cha làm ngữ cảnh; tìm trúng cha thì ra cả việc con', () {
+      expect(rows((_) => true, (x) => x['status'] == 'Hoàn thành'), '1@0* 2@1');
+      expect(rows((x) => x['title'] == 'cháu', (_) => true), '1@0* 2@1* 3@2');
+      expect(rows((x) => x['title'] == 'gốc', (_) => true), '1@0 2@1 3@2');
+    });
+    test('chọn việc cha: không vòng lặp, tối đa 3 cấp, bỏ việc đã xong', () {
+      List<Object?> ids(Json? x) => [for (final p in dwParentOptions(tasks, x)) p['id']];
+      expect(ids(null), ['9', '1', '5']);
+      expect(ids(tasks[2]), isEmpty); // gốc cao 3 cấp
+      expect(ids(tasks[3]), ['9', '1']); // con (kèm cháu)
+    });
+    test('quyền thêm việc con', () {
+      expect(dwCanAddChild(t(1, null, 1), 7, true), isTrue);
+      expect(dwCanAddChild(t(1, null, 1), 7, false), isFalse);
+      expect(dwCanAddChild(t(1, null, 1, by: 7), 7, false), isTrue);
+      expect(dwCanAddChild(t(1, 2, 3), 7, true), isFalse);
+      expect(dwCanAddChild(t(1, null, 1, s: 'Hoàn thành'), 7, true), isFalse);
+      Json asg(String state) => {
+        ...t(1, null, 1),
+        'assignees': [
+          {'assignee_id': 7, 'accept_state': state},
+        ],
+      };
+      expect(dwCanAddChild(asg('accepted'), 7, false), isTrue);
+      expect(dwCanAddChild(asg('pending'), 7, false), isFalse);
+    });
   });
 
   test('dwStatTasks lọc đúng danh sách sau con số', () {

@@ -25,13 +25,14 @@ export const ENTRY_TYPE_CLASS = {
 }
 
 // Loại mục mà người dùng được phép đăng cho một việc, suy từ vai trò (khớp luật server).
-// rel: { isCreator, isAssignee, isLead, isHead }
+// rel: { isCreator, isAssignee, isLead, isHead, isUpper }
+// isLead gồm cả nhóm trưởng việc cha; isUpper = người nhận/người tạo việc cha.
 export function allowedEntryTypes(rel) {
   if (!rel) return []
   return ENTRY_TYPES.filter(({ key }) => {
     if (key === 'directive' || key === 'decision') return rel.isHead || rel.isLead
     if (key === 'report') return rel.isAssignee || rel.isHead
-    return rel.isHead || rel.isCreator || rel.isAssignee // discussion
+    return rel.isHead || rel.isCreator || rel.isAssignee || rel.isUpper // discussion
   }).map(t => t.key)
 }
 

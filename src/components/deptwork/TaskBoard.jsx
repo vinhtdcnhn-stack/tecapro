@@ -6,27 +6,9 @@ import TaskBoardToolbar from './TaskBoardToolbar'
 import DeptWorkTaskModal from './DeptWorkTaskModal'
 import TaskDetailDrawer from './TaskDetailDrawer'
 import TaskRejectDialog from '../contracts/TaskRejectDialog'
-import {
-  fmtDate, statusClass, priorityClass, isOverdue, assigneesSummary, awaitTitle,
-  ENTRY_TYPE_LABEL, ENTRY_TYPE_CLASS,
-} from './deptWorkUtils'
-import { matchesSearch, periodRange, periodGroup, durationText } from './deptWorkFilters'
-
-// Mục dòng thời gian mới nhất (chỉ đạo/quyết định hoặc báo cáo) — hiển thị gọn ngoài danh sách.
-function LatestEntry({ entry }) {
-  if (!entry) return null
-  return (
-    <div className="dw-latest-dir" title={entry.content}>
-      <span className={`dw-tl-tag ${ENTRY_TYPE_CLASS[entry.entry_type] || ''}`}>
-        {ENTRY_TYPE_LABEL[entry.entry_type] || entry.entry_type}
-      </span>
-      <span className="dw-latest-dir-text">{entry.content}</span>
-      <span className="dw-latest-date">{fmtDate(entry.created_at)}</span>
-    </div>
-  )
-}
-
-const STATUS_OPTS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành', 'Hủy']
+import { TaskTableRow, TaskCard } from './TaskBoardRow'
+import { matchesSearch, periodRange, periodGroup } from './deptWorkFilters'
+import { treeRows, hideCollapsed } from './deptWorkTree'
 
 export default function TaskBoard({ currentUser, members, teams, canManage }) {
   const isMobile = useIsMobile()
@@ -38,6 +20,8 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editTask, setEditTask] = useState(null)
+  const [parentTask, setParentTask] = useState(null)  // ≠ null = đang tạo việc con của việc này
+  const [collapsed, setCollapsed] = useState(() => new Set())  // id việc đang thu gọn việc con
   const [detailId, setDetailId] = useState(null)
   const [rejectTask, setRejectTask] = useState(null)  // ≠ null = đang nhập lý do "chưa đạt"
 
@@ -72,27 +56,33 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
     if (key && filter === 'Chờ xử lý') setFilter('all')
   }
 
-  // Không lọc kỳ: một danh sách. Có kỳ: hai nhóm đã xong / đang làm TRONG KỲ (việc xong sau
+  // Không lọc kỳ: một cây việc cha/con. Có kỳ: danh sách phẳng, hai nhóm đã xong / đang làm TRONG KỲ (việc xong sau
   // kỳ vẫn thuộc nhóm đang làm), bộ lọc trạng thái chọn nhóm nào được hiện.
-  const found = tasks.filter(t => matchesSearch(t, search))
+  const inSearch = (t) => matchesSearch(t, search)
+  const flat = (list) => list.map(task => ({ task, depth: 0 }))
+  // Đang tìm kiếm thì luôn mở hết để không giấu mất kết quả.
+  const isCollapsed = (r) => !search.trim() && collapsed.has(String(r.task.id))
   const groups = (period
     ? [
         { key: 'done', status: 'Hoàn thành', title: 'Đã hoàn thành trong kỳ' },
         { key: 'doing', status: 'Đang thực hiện', title: 'Đang thực hiện trong kỳ' },
       ]
         .filter(g => filter === 'all' || filter === g.status)
-        .map(g => ({ ...g, rows: found.filter(t => periodGroup(t, range) === g.key) }))
-    : [{ key: 'all', rows: found.filter(t => filter === 'all' || t.status === filter) }]
+        .map(g => ({ ...g, rows: flat(tasks.filter(t => inSearch(t) && periodGroup(t, range) === g.key)) }))
+    : [{
+        key: 'all',
+        rows: hideCollapsed(treeRows(tasks, inSearch, t => filter === 'all' || t.status === filter), search.trim() ? new Set() : collapsed),
+      }]
   ).filter(g => g.rows.length)
 
   // Đổi trạng thái: head/deputy/admin, NGƯỜI ĐƯỢC GIAO (cả nhóm, không riêng nhóm trưởng)
-  // hoặc người giao việc — khớp guard isTaskLeadOrHead ở backend.
+  // người giao việc hoặc nhóm trưởng việc cha — khớp guard isTaskLeadOrHead ở backend.
   const canChangeStatus = (t) =>
-    canManage
+    canManage || t.is_upper_lead
     || Number(t.created_by) === Number(currentUser?.id)
     || t.assignees?.some(a => Number(a.assignee_id) === Number(currentUser?.id))
-  // Xác nhận / trả lại kết quả: người giao việc + trưởng/phó phòng + admin.
-  const canConfirm = (t) => canManage || Number(t.created_by) === Number(currentUser?.id)
+  // Xác nhận / trả lại kết quả: người giao việc + nhóm trưởng việc cha + trưởng/phó phòng + admin.
+  const canConfirm = (t) => canManage || t.is_upper_lead || Number(t.created_by) === Number(currentUser?.id)
 
   // Trả về việc đã lưu (có id) để modal tải tệp đính kèm đang chờ; null nếu lỗi.
   async function handleSave(payload) {
@@ -112,7 +102,15 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
       const res = await fetch(`${API}/dept-work/tasks/${t.id}`, { method: 'DELETE' })
       if (!res.ok) { const d = await res.json(); alert(d.error || 'Xóa thất bại'); return }
       setTasks(prev => prev.filter(x => x.id !== t.id))
+      load()
     } catch { alert('Có lỗi xảy ra.') }
+  }
+
+  // Cập nhật ngay dòng vừa đổi rồi tải lại: việc con đổi trạng thái làm đổi số đếm (và có thể
+  // cả trạng thái) của việc cha.
+  function applySaved(data) {
+    setTasks(prev => prev.map(x => x.id === data.id ? { ...x, ...data } : x))
+    load()
   }
 
   async function handleStatus(t, status) {
@@ -122,7 +120,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
       })
       const data = await res.json()
       if (!res.ok) { alert(data.error || 'Đổi trạng thái thất bại'); return }
-      setTasks(prev => prev.map(x => x.id === t.id ? data : x))
+      applySaved(data)
     } catch { alert('Có lỗi xảy ra.') }
   }
 
@@ -132,7 +130,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
       const res = await fetch(`${API}/dept-work/tasks/${t.id}/completion/confirm`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) { alert(data.error || 'Xác nhận thất bại'); return }
-      setTasks(prev => prev.map(x => x.id === t.id ? data : x))
+      applySaved(data)
     } catch { alert('Có lỗi xảy ra.') }
   }
 
@@ -146,14 +144,15 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
       })
       const data = await res.json()
       if (!res.ok) { alert(data.error || 'Không gửi được'); return false }
-      setTasks(prev => prev.map(x => x.id === t.id ? data : x))
+      applySaved(data)
       setRejectTask(null)
       return true
     } catch { alert('Có lỗi xảy ra.'); return false }
   }
 
-  const openCreate = () => { setEditTask(null); setModalOpen(true) }
-  const openEdit = (t) => { setEditTask(t); setModalOpen(true) }
+  const openCreate = () => { setEditTask(null); setParentTask(null); setModalOpen(true) }
+  const openAddChild = (parent) => { setDetailId(null); setEditTask(null); setParentTask(parent); setModalOpen(true) }
+  const openEdit = (t) => { setEditTask(t); setParentTask(null); setModalOpen(true) }
   const openDetail = (t) => setDetailId(t.id)
 
   // Mở chi tiết → dòng thời gian tự ghi mốc đã đọc ở server. Xóa nền hổ phách thẻ/dòng việc
@@ -164,32 +163,15 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
     window.dispatchEvent(new Event('deptwork:refresh-unread'))
   }, [])
 
-  function StatusCell({ t }) {
-    return (
-      <div className="dw-status-cell">
-        {canChangeStatus(t) ? (
-          <select className={`dw-status-select ${statusClass(t.status)}`} value={t.status} onChange={e => handleStatus(t, e.target.value)}>
-            {STATUS_OPTS.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        ) : (
-          <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
-        )}
-        {/* Đã báo hoàn thành, chờ người giao việc chốt */}
-        {t.completion_pending && (
-          <span className="dw-await-wrap">
-            <span className="dw-await-mark" title={awaitTitle(t)}>⏳ chờ xác nhận</span>
-            {canConfirm(t) && (
-              <>
-                <button type="button" className="dw-await-btn ok" title="Xác nhận đã hoàn thành"
-                  onClick={() => handleConfirmDone(t)}>✔</button>
-                <button type="button" className="dw-await-btn no" title="Chưa đạt — yêu cầu làm lại"
-                  onClick={() => setRejectTask(t)}>✘</button>
-              </>
-            )}
-          </span>
-        )}
-      </div>
-    )
+  const toggle = (id) => setCollapsed(prev => {
+    const next = new Set(prev)
+    if (!next.delete(String(id))) next.add(String(id))
+    return next
+  })
+  const perms = { canManage, canChangeStatus, canConfirm }
+  const actions = {
+    onOpen: openDetail, onEdit: openEdit, onDelete: handleDelete, onToggle: toggle,
+    onStatus: handleStatus, onConfirmDone: handleConfirmDone, onReject: setRejectTask,
   }
 
   if (loading) return <p className="dash-empty">Đang tải công việc...</p>
@@ -212,31 +194,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
           {groups.map(g => (
             <Fragment key={g.key}>
             {g.title && <h3 className="dw-group-title">{g.title} ({g.rows.length})</h3>}
-            {g.rows.map(t => (
-            <div key={t.id} className={`dw-task-card${isOverdue(t) ? ' dw-overdue' : ''}${t.unread_count > 0 ? ' dw-has-unread' : ''}`} onClick={() => openDetail(t)}>
-              <div className="dw-card-top">
-                <span className="dw-card-title">
-                  {t.unread_count > 0 && <span className="dw-unread-dot" title={`${t.unread_count} nội dung chưa đọc`} />}
-                  {t.task_code && <span className="dw-code">{t.task_code}</span>}
-                  {t.title}
-                </span>
-                <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
-                {/* Mobile: chỉ hiện dấu chờ; thao tác xác nhận làm trong khung chi tiết */}
-                {t.completion_pending && <span className="dw-await-mark" title={awaitTitle(t)}>⏳</span>}
-              </div>
-              <div className="dw-card-meta">
-                {t.origin === 'customer' && <span className="dw-badge dw-badge-cust">KH</span>}
-                {t.team_name && <span className="dw-chip">{t.team_name}</span>}
-                <span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span>
-                <span className="dw-chip">Bắt đầu: {fmtDate(t.start_date)}{durationText(t) && ` · ${durationText(t)}`}</span>
-                <span className="dw-chip">Hạn: {fmtDate(t.due_date)}</span>
-                {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
-              </div>
-              <div className="dw-card-assignees">{assigneesSummary(t.assignees)}</div>
-              <LatestEntry entry={t.latest_directive} />
-              <LatestEntry entry={t.latest_report} />
-            </div>
-            ))}
+            {g.rows.map(r => <TaskCard key={r.task.id} row={r} collapsed={isCollapsed(r)} actions={actions} />)}
             </Fragment>
           ))}
         </div>
@@ -253,35 +211,7 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
               {groups.map(g => (
                 <Fragment key={g.key}>
                 {g.title && <tr className="dw-group-row"><td colSpan={canManage ? 7 : 6}>{g.title} ({g.rows.length})</td></tr>}
-                {g.rows.map(t => (
-                <tr key={t.id} className={`${isOverdue(t) ? 'dw-overdue' : ''}${t.unread_count > 0 ? ' dw-has-unread' : ''}`}>
-                  <td>
-                    {t.task_code && <span className="dw-code">{t.task_code}</span>}
-                    <button className="dw-link" onClick={() => openDetail(t)}>
-                      {t.unread_count > 0 && <span className="dw-unread-dot" title={`${t.unread_count} nội dung chưa đọc`} />}
-                      {t.title}
-                    </button>
-                    <div className="dw-sub">
-                      {t.origin === 'customer' && <span className="dw-badge dw-badge-cust">KH{t.customer_name ? `: ${t.customer_name}` : ''}</span>}
-                      {t.team_name && <span className="dw-chip">{t.team_name}</span>}
-                      {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
-                    </div>
-                    <LatestEntry entry={t.latest_directive} />
-                    <LatestEntry entry={t.latest_report} />
-                  </td>
-                  <td>{assigneesSummary(t.assignees)}</td>
-                  <td><span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span></td>
-                  <td>{fmtDate(t.start_date)}<div className="dw-duration">{durationText(t)}</div></td>
-                  <td>{fmtDate(t.due_date)}</td>
-                  <td><StatusCell t={t} /></td>
-                  {canManage && (
-                    <td className="dw-actions">
-                      <button className="edit-btn" onClick={() => openEdit(t)}>Sửa</button>
-                      <button className="dw-del-btn" onClick={() => handleDelete(t)}>Xóa</button>
-                    </td>
-                  )}
-                </tr>
-                ))}
+                {g.rows.map(r => <TaskTableRow key={r.task.id} row={r} collapsed={isCollapsed(r)} perms={perms} actions={actions} />)}
                 </Fragment>
               ))}
             </tbody>
@@ -291,7 +221,11 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
 
       {detailId && (
         <TaskDetailDrawer
+          key={detailId}
           taskId={detailId}
+          tasks={tasks}
+          onOpenTask={setDetailId}
+          onAddChild={openAddChild}
           currentUser={currentUser}
           canManage={canManage}
           members={members}
@@ -315,11 +249,17 @@ export default function TaskBoard({ currentUser, members, teams, canManage }) {
       {modalOpen && (
         <DeptWorkTaskModal
           task={editTask}
+          parent={parentTask}
+          tasks={tasks}
           members={members}
           teams={teams}
           canManage={canManage}
           onSave={handleSave}
-          onClose={() => { setModalOpen(false); setEditTask(null); load() }}
+          onClose={() => {
+            setModalOpen(false); setEditTask(null); load()
+            // Thêm việc con xong quay lại chi tiết việc cha.
+            if (parentTask) { setDetailId(parentTask.id); setParentTask(null) }
+          }}
         />
       )}
     </div>

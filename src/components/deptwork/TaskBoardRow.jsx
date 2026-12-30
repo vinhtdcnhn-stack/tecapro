@@ -1,0 +1,144 @@
+import {
+  fmtDate, statusClass, priorityClass, isOverdue, assigneesSummary, awaitTitle,
+  ENTRY_TYPE_LABEL, ENTRY_TYPE_CLASS,
+} from './deptWorkUtils'
+import { durationText } from './deptWorkFilters'
+import { parentPath } from './deptWorkTree'
+
+const STATUS_OPTS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành', 'Hủy']
+
+// Mục dòng thời gian mới nhất (chỉ đạo/quyết định hoặc báo cáo) — hiển thị gọn ngoài danh sách.
+function LatestEntry({ entry }) {
+  if (!entry) return null
+  return (
+    <div className="dw-latest-dir" title={entry.content}>
+      <span className={`dw-tl-tag ${ENTRY_TYPE_CLASS[entry.entry_type] || ''}`}>
+        {ENTRY_TYPE_LABEL[entry.entry_type] || entry.entry_type}
+      </span>
+      <span className="dw-latest-dir-text">{entry.content}</span>
+      <span className="dw-latest-date">{fmtDate(entry.created_at)}</span>
+    </div>
+  )
+}
+
+const UnreadDot = ({ t }) => t.unread_count > 0
+  && <span className="dw-unread-dot" title={`${t.unread_count} nội dung chưa đọc`} />
+
+// Nút thu/mở việc con (chỉ khi cây đang hiện việc con).
+function Toggle({ row, collapsed, onToggle }) {
+  if (!row.hasKids) return null
+  const label = collapsed ? 'Mở việc con' : 'Thu gọn việc con'
+  return (
+    <button type="button" className="dw-tree-toggle" title={label} aria-label={label} aria-expanded={!collapsed}
+      onClick={e => { e.stopPropagation(); onToggle(row.task.id) }}>{collapsed ? '▸' : '▾'}</button>
+  )
+}
+
+const ChildCount = ({ t }) => t.child_count > 0
+  && <span className="dw-chip" title="Số việc con đã xong / tổng số việc con">Việc con {t.child_done_count}/{t.child_count}</span>
+
+// Việc con đứng riêng (không nằm dưới việc cha trên màn hình) thì ghi rõ thuộc việc nào.
+const ParentLine = ({ row }) => row.depth === 0 && row.task.parent_id
+  && <div className="dw-parent-line">↳ Thuộc việc: {parentPath(row.task)}</div>
+
+function StatusCell({ t, perms, actions }) {
+  return (
+    <div className="dw-status-cell">
+      {perms.canChangeStatus(t) ? (
+        <select className={`dw-status-select ${statusClass(t.status)}`} value={t.status} onChange={e => actions.onStatus(t, e.target.value)}>
+          {STATUS_OPTS.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+      ) : (
+        <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
+      )}
+      {/* Đã báo hoàn thành, chờ người giao việc chốt */}
+      {t.completion_pending && (
+        <span className="dw-await-wrap">
+          <span className="dw-await-mark" title={awaitTitle(t)}>⏳ chờ xác nhận</span>
+          {perms.canConfirm(t) && (
+            <>
+              <button type="button" className="dw-await-btn ok" title="Xác nhận đã hoàn thành"
+                onClick={() => actions.onConfirmDone(t)}>✔</button>
+              <button type="button" className="dw-await-btn no" title="Chưa đạt — yêu cầu làm lại"
+                onClick={() => actions.onReject(t)}>✘</button>
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  )
+}
+
+const stateClass = (row) => `${isOverdue(row.task) ? ' dw-overdue' : ''}${row.task.unread_count > 0 ? ' dw-has-unread' : ''}${row.context ? ' dw-context' : ''}`
+
+// Một dòng của bảng việc (desktop). row = { task, depth, context, hasKids } từ treeRows().
+export function TaskTableRow({ row, collapsed, perms, actions }) {
+  const t = row.task
+  return (
+    <tr className={stateClass(row)}>
+      <td>
+        <div className="dw-tree-cell" style={{ paddingLeft: row.depth * 34 }}>
+          {row.depth > 0 && !row.hasKids && <span className="dw-tree-branch" aria-hidden="true">↳</span>}
+          <Toggle row={row} collapsed={collapsed} onToggle={actions.onToggle} />
+          <div className="dw-tree-main">
+            {t.task_code && <span className="dw-code">{t.task_code}</span>}
+            <button className="dw-link" onClick={() => actions.onOpen(t)}><UnreadDot t={t} />{t.title}</button>
+            <ParentLine row={row} />
+            <div className="dw-sub">
+              <ChildCount t={t} />
+              {t.origin === 'customer' && <span className="dw-badge dw-badge-cust">KH{t.customer_name ? `: ${t.customer_name}` : ''}</span>}
+              {t.team_name && <span className="dw-chip">{t.team_name}</span>}
+              {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
+            </div>
+            <LatestEntry entry={t.latest_directive} />
+            <LatestEntry entry={t.latest_report} />
+          </div>
+        </div>
+      </td>
+      <td>{assigneesSummary(t.assignees)}</td>
+      <td><span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span></td>
+      <td>{fmtDate(t.start_date)}<div className="dw-duration">{durationText(t)}</div></td>
+      <td>{fmtDate(t.due_date)}</td>
+      <td><StatusCell t={t} perms={perms} actions={actions} /></td>
+      {perms.canManage && (
+        <td className="dw-actions">
+          <button className="edit-btn" onClick={() => actions.onEdit(t)}>Sửa</button>
+          <button className="dw-del-btn" onClick={() => actions.onDelete(t)}>Xóa</button>
+        </td>
+      )}
+    </tr>
+  )
+}
+
+// Một thẻ việc (mobile); việc con thụt vào dưới việc cha.
+export function TaskCard({ row, collapsed, actions }) {
+  const t = row.task
+  return (
+    <div className={`dw-task-card${stateClass(row)}`} style={{ marginLeft: row.depth * 14 }} onClick={() => actions.onOpen(t)}>
+      <div className="dw-card-top">
+        <span className="dw-card-title">
+          <Toggle row={row} collapsed={collapsed} onToggle={actions.onToggle} />
+          <UnreadDot t={t} />
+          {t.task_code && <span className="dw-code">{t.task_code}</span>}
+          {t.title}
+        </span>
+        <span className={`dw-badge ${statusClass(t.status)}`}>{t.status}</span>
+        {/* Mobile: chỉ hiện dấu chờ; thao tác xác nhận làm trong khung chi tiết */}
+        {t.completion_pending && <span className="dw-await-mark" title={awaitTitle(t)}>⏳</span>}
+      </div>
+      <ParentLine row={row} />
+      <div className="dw-card-meta">
+        <ChildCount t={t} />
+        {t.origin === 'customer' && <span className="dw-badge dw-badge-cust">KH</span>}
+        {t.team_name && <span className="dw-chip">{t.team_name}</span>}
+        <span className={`dw-chip ${priorityClass(t.priority)}`}>{t.priority}</span>
+        <span className="dw-chip">Bắt đầu: {fmtDate(t.start_date)}{durationText(t) && ` · ${durationText(t)}`}</span>
+        <span className="dw-chip">Hạn: {fmtDate(t.due_date)}</span>
+        {t.escalated && <span className="dw-badge dw-badge-esc">Đã đẩy cấp trên</span>}
+      </div>
+      <div className="dw-card-assignees">{assigneesSummary(t.assignees)}</div>
+      <LatestEntry entry={t.latest_directive} />
+      <LatestEntry entry={t.latest_report} />
+    </div>
+  )
+}

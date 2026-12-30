@@ -104,23 +104,23 @@ bool _same(Object? a, Object? b) => a != null && b != null && '$a' == '$b';
 
 List<Json> dwAssignees(Json t) => _list(t['assignees']);
 
-/// Đổi trạng thái: quản lý, người giao việc hoặc bất kỳ người được giao (khớp isTaskLeadOrHead).
+/// Đổi trạng thái: quản lý, người giao việc, nhóm trưởng việc cha hoặc bất kỳ người được giao (khớp isTaskLeadOrHead).
 bool dwCanChangeStatus(Json t, int? uid, bool manage) =>
-    manage || _same(t['created_by'], uid) || dwAssignees(t).any((a) => _same(a['assignee_id'], uid));
+    manage || t['is_upper_lead'] == true || _same(t['created_by'], uid) || dwAssignees(t).any((a) => _same(a['assignee_id'], uid));
 
-/// Xác nhận / trả lại kết quả: quản lý hoặc chính người giao việc.
-bool dwCanConfirm(Json t, int? uid, bool manage) => manage || _same(t['created_by'], uid);
+/// Xác nhận / trả lại kết quả: quản lý, nhóm trưởng việc cha hoặc chính người giao việc.
+bool dwCanConfirm(Json t, int? uid, bool manage) => manage || t['is_upper_lead'] == true || _same(t['created_by'], uid);
 
 /// Loại mục dòng thời gian được đăng theo vai trò (khớp `allowedEntryTypes` web/server).
 List<String> dwEntryTypes(Json t, int? uid, bool manage) {
   final asg = dwAssignees(t);
   final isAssignee = asg.any((a) => _same(a['assignee_id'], uid));
-  final isLead = asg.any((a) => a['is_lead'] == true && _same(a['assignee_id'], uid));
+  final isLead = t['is_upper_lead'] == true || asg.any((a) => a['is_lead'] == true && _same(a['assignee_id'], uid));
   final isCreator = _same(t['created_by'], uid);
   return [
     if (manage || isLead) ...['directive', 'decision'],
     if (isAssignee || manage) 'report',
-    if (manage || isCreator || isAssignee) 'discussion',
+    if (manage || isCreator || isAssignee || t['is_upper_member'] == true) 'discussion',
   ]..sort((a, b) => _order.indexOf(a).compareTo(_order.indexOf(b)));
 }
 
@@ -170,6 +170,7 @@ Color dwUtilColor(Object? u) {
 
 String dwTaskCopyText(Json t) => [
   '📌 Việc phòng: ${dwTitle(t)}',
+  if ('${t['parent_title'] ?? ''}'.isNotEmpty) 'Thuộc việc: ${t['parent_title']}',
   'Trạng thái: ${t['status'] ?? ''}${t['completion_pending'] == true ? ' (⏳ chờ xác nhận)' : ''}',
   'Người nhận: ${dwAssigneesSummary(t)}',
   if ('${t['priority'] ?? ''}'.isNotEmpty) 'Ưu tiên: ${t['priority']}',

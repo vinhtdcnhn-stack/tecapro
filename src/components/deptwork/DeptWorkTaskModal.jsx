@@ -3,17 +3,21 @@ import Modal from '../common/Modal'
 import MobileEditSheet, { Field } from '../contracts/MobileEditSheet'
 import useIsMobile from '../contracts/useIsMobile'
 import DateInput from '../contracts/DateInput'
+import CustomerSelect from '../common/CustomerSelect'
 import { API, API_BASE } from '../../config/api'
 import { todayISO } from '../../lib/dateOnly'
 import { PRIORITIES } from './deptWorkUtils'
+import { parentOptions } from './deptWorkTree'
 
 const fmtSize = (b) => !b ? '' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`
 
 // Modal tạo/sửa việc của phòng. Desktop = Modal; mobile = bottom sheet.
 // canManage (head/deputy/admin): giao cho nhiều người + chọn nhóm trưởng + nguồn nội bộ/khách.
 // Nhân viên thường: chỉ tạo việc khách hàng, tự nhận (backend ép) → form rút gọn.
-export default function DeptWorkTaskModal({ task, members, teams, canManage, onSave, onClose }) {
+// parent ≠ null = tạo VIỆC CON của việc đó: ai thêm được việc con thì giao được cho cả ban.
+export default function DeptWorkTaskModal({ task, parent = null, tasks = [], members, teams, canManage, onSave, onClose }) {
   const isEdit = !!task
+  const canAssign = canManage || !!parent
   const isMobile = useIsMobile()
 
   const initialAssignees = task?.assignees?.map(a => a.assignee_id) ?? []
@@ -23,14 +27,15 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
     title:        task?.title        ?? '',
     description:  task?.description  ?? '',
     instructions: task?.instructions ?? '',
-    team_id:      task?.team_id      ?? '',
+    team_id:      task?.team_id      ?? parent?.team_id ?? '',
     priority:     task?.priority     ?? 'Bình thường',
     start_date:   task?.start_date?.slice(0, 10) ?? todayISO(),
     due_date:     task?.due_date?.slice(0, 10) ?? '',
     task_code:    task?.task_code    ?? '',
-    origin:       task?.origin       ?? (canManage ? 'internal' : 'customer'),
-    customer_name:    task?.customer_name    ?? '',
-    customer_contact: task?.customer_contact ?? '',
+    origin:       task?.origin       ?? parent?.origin ?? (canManage ? 'internal' : 'customer'),
+    customer_name:    task?.customer_name    ?? parent?.customer_name    ?? '',
+    customer_contact: task?.customer_contact ?? parent?.customer_contact ?? '',
+    parent_id:    task?.parent_id    ?? parent?.id ?? null,
   })
   const [assigneeIds, setAssigneeIds] = useState(initialAssignees)
   const [leadId, setLeadId] = useState(initialLead)
@@ -88,8 +93,10 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
       team_id: form.team_id || null, priority: form.priority, due_date: form.due_date || null,
       customer_name: form.customer_name, customer_contact: form.customer_contact,
     }
-    if (canManage) {
-      payload.origin = form.origin
+    // Chỉ gửi việc cha khi có đặt/đổi (null = tách ra thành việc riêng).
+    if (String(form.parent_id ?? '') !== String(task?.parent_id ?? '')) payload.parent_id = form.parent_id
+    if (canManage) payload.origin = form.origin
+    if (canAssign) {
       // Sửa việc: chỉ gửi người nhận khi có đổi, để không đè lượt chuyển việc vừa diễn ra lúc form đang mở.
       const assigneesChanged = !isEdit || leadId !== initialLead
         || assigneeIds.length !== initialAssignees.length || assigneeIds.some(uid => !initialAssignees.includes(uid))
@@ -110,10 +117,25 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
     onClose()
   }
 
-  const showCustomer = !canManage || form.origin === 'customer'
+  // Việc con do nhân viên tạo: nguồn việc + khách hàng server lấy theo việc cha.
+  const showCustomer = canManage ? form.origin === 'customer' : !parent
 
   const fields = (
     <>
+      {canManage ? (
+        <Field label="Thuộc việc cha" className="dw-full">
+          <CustomerSelect
+            customers={parentOptions(tasks, task).map(t => ({
+              id: t.id, code: t.task_code, name: t.title,
+            }))}
+            selectedId={form.parent_id}
+            onChange={id => set('parent_id', id || null)}
+            placeholder="— Không: đây là việc riêng —"
+          />
+        </Field>
+      ) : parent && (
+        <p className="dw-note dw-full">Việc con của: <strong>{parent.title}</strong></p>
+      )}
       <Field label="Tên công việc *" className="dw-full">
         <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="Nhập tên công việc..." />
       </Field>
@@ -165,8 +187,8 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
         </>
       )}
 
-      {canManage ? (
-        <Field label="Giao cho (chọn người, ★ = nhóm trưởng)" className="dw-full">
+      {canAssign ? (
+        <Field label={parent && !canManage ? 'Giao cho (★ = nhóm trưởng; không chọn ai = tự nhận)' : 'Giao cho (chọn người, ★ = nhóm trưởng)'} className="dw-full">
           <div className="dw-assignee-list">
             {members.filter(m => m.is_active !== false).map(m => {
               const checked = assigneeIds.includes(m.user_id)
@@ -217,7 +239,7 @@ export default function DeptWorkTaskModal({ task, members, teams, canManage, onS
     </>
   )
 
-  const title = isEdit ? 'Cập nhật công việc' : 'Thêm công việc'
+  const title = isEdit ? 'Cập nhật công việc' : parent ? 'Thêm việc con' : 'Thêm công việc'
 
   if (isMobile) {
     return (

@@ -5,6 +5,12 @@ export const BASE_SELECT = `
     t.id, t.department_id, t.team_id, tm.name AS team_name, tm.code AS team_code,
     t.title, t.description, t.instructions, t.priority, t.start_date, t.due_date, t.status,
     t.task_code,
+    -- Cây việc (tối đa 3 cấp): tên cha/ông luôn trả để người làm việc con biết việc thuộc đâu.
+    t.parent_id, p.title AS parent_title, gp.title AS grandparent_title,
+    (1 + (p.id IS NOT NULL)::int + (gp.id IS NOT NULL)::int) AS level,
+    (SELECT COUNT(*) FROM dept_work_task c WHERE c.parent_id = t.id AND c.status <> 'Hủy')::int AS child_count,
+    (SELECT COUNT(*) FROM dept_work_task c WHERE c.parent_id = t.id AND c.status = 'Hoàn thành'
+        AND NOT c.completion_pending)::int AS child_done_count,
     t.created_by, cb.full_name AS created_by_name, t.completed_at,
     t.completion_pending, t.completion_requested_by, rb.full_name AS completion_requested_by_name,
     t.completion_requested_at, t.completion_approved_by, ab.full_name AS completion_approved_by_name,
@@ -45,6 +51,8 @@ export const BASE_SELECT = `
       WHERE asg.task_id = t.id AND asg.is_active
     ), '[]') AS assignees
   FROM dept_work_task t
+  LEFT JOIN dept_work_task p ON p.id = t.parent_id
+  LEFT JOIN dept_work_task gp ON gp.id = p.parent_id
   LEFT JOIN dept_work_team tm ON tm.id = t.team_id
   LEFT JOIN app_user cb ON cb.id = t.created_by
   LEFT JOIN app_user eb ON eb.id = t.escalated_by

@@ -7,15 +7,21 @@ import '../../core/format/formatters.dart';
 import '../../core/ui/adaptive_table.dart';
 import '../../core/ui/async_view.dart';
 import '../../core/ui/date_input.dart';
+import '../../core/ui/pickers.dart';
 import '../contracts/tasks/task_logic.dart' show taskPriorities;
 import 'dw_data.dart';
+import 'dw_tree.dart';
 
 /// Mở form tạo/sửa việc phòng. Trả việc đã lưu (có id) hoặc null khi hủy.
-Future<Json?> openDeptTaskForm(BuildContext context, WidgetRef ref, {required bool manage, Json? task}) async {
+Future<Json?> openDeptTaskForm(BuildContext context, WidgetRef ref, {required bool manage, Json? task, Json? parent}) async {
   final saved = await showRecordSheet<Json>(
     context,
-    title: task == null ? 'Thêm công việc' : 'Cập nhật công việc',
-    builder: (_) => DeptTaskForm(manage: manage, task: task),
+    title: task != null
+        ? 'Cập nhật công việc'
+        : parent != null
+        ? 'Thêm việc con'
+        : 'Thêm công việc',
+    builder: (_) => DeptTaskForm(manage: manage, task: task, parent: parent),
   );
   if (saved != null) dwInvalidate(ref, saved['id']);
   return saved;
@@ -23,10 +29,12 @@ Future<Json?> openDeptTaskForm(BuildContext context, WidgetRef ref, {required bo
 
 /// Form việc phòng (bản app của `DeptWorkTaskModal`). Quản lý: giao nhiều người + ★ nhóm trưởng +
 /// nguồn nội bộ/khách. Nhân viên: chỉ tạo việc khách hàng, tự nhận (server ép).
+/// [parent] ≠ null = tạo VIỆC CON của việc đó: ai thêm được việc con thì giao được cho cả ban.
 class DeptTaskForm extends ConsumerStatefulWidget {
-  const DeptTaskForm({super.key, required this.manage, this.task});
+  const DeptTaskForm({super.key, required this.manage, this.task, this.parent});
   final bool manage;
   final Json? task;
+  final Json? parent;
 
   @override
   ConsumerState<DeptTaskForm> createState() => _DeptTaskFormState();
@@ -34,18 +42,21 @@ class DeptTaskForm extends ConsumerStatefulWidget {
 
 class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
   Json get _t => widget.task ?? const {};
+  Json get _p => widget.parent ?? const {};
+  bool get _canAssign => widget.manage || widget.parent != null;
+  late String _parentId = '${_t['parent_id'] ?? _p['id'] ?? ''}';
   late final _title = TextEditingController(text: '${_t['title'] ?? ''}');
   late final _code = TextEditingController(text: '${_t['task_code'] ?? ''}');
   late final _desc = TextEditingController(text: '${_t['description'] ?? ''}');
   late final _instr = TextEditingController(text: '${_t['instructions'] ?? ''}');
-  late final _custName = TextEditingController(text: '${_t['customer_name'] ?? ''}');
-  late final _custContact = TextEditingController(text: '${_t['customer_contact'] ?? ''}');
-  late String? _team = _t['team_id'] == null ? null : '${_t['team_id']}';
+  late final _custName = TextEditingController(text: '${_t['customer_name'] ?? _p['customer_name'] ?? ''}');
+  late final _custContact = TextEditingController(text: '${_t['customer_contact'] ?? _p['customer_contact'] ?? ''}');
+  late String? _team = (_t['team_id'] ?? _p['team_id']) == null ? null : '${_t['team_id'] ?? _p['team_id']}';
   late String _priority = '${_t['priority'] ?? 'Bình thường'}';
   static String? _day(Object? v) => '${v ?? ''}'.length >= 10 ? '$v'.substring(0, 10) : null;
   late String? _start = _day(_t['start_date']) ?? (widget.task == null ? todayIso() : null);
   late String? _due = _day(_t['due_date']);
-  late String _origin = '${_t['origin'] ?? (widget.manage ? 'internal' : 'customer')}';
+  late String _origin = '${_t['origin'] ?? _p['origin'] ?? (widget.manage ? 'internal' : 'customer')}';
   late final List<String> _assignees = [for (final a in dwAssignees(_t)) '${a['assignee_id']}'];
   late String? _lead = dwAssignees(_t).where((a) => a['is_lead'] == true).map((a) => '${a['assignee_id']}').firstOrNull;
   // Người nhận lúc mở form — chỉ gửi khi có đổi, tránh đè lượt chuyển việc vừa diễn ra.
@@ -97,13 +108,13 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
       'due_date': _due,
       'customer_name': _custName.text,
       'customer_contact': _custContact.text,
-      if (widget.manage) ...{
-        'origin': _origin,
-        if (_assigneesChanged)
-          'assignees': [
-            for (final u in _assignees) {'user_id': int.tryParse(u) ?? u, 'is_lead': u == _lead},
-          ],
-      },
+      // Chỉ gửi việc cha khi có đặt/đổi (null = tách ra thành việc riêng).
+      if (_parentId != '${_t['parent_id'] ?? ''}') 'parent_id': _parentId.isEmpty ? null : int.tryParse(_parentId),
+      if (widget.manage) 'origin': _origin,
+      if (_canAssign && _assigneesChanged)
+        'assignees': [
+          for (final u in _assignees) {'user_id': int.tryParse(u) ?? u, 'is_lead': u == _lead},
+        ],
     };
     setState(() => _busy = true);
     final api = ref.read(apiProvider);
@@ -135,11 +146,36 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
   Widget build(BuildContext context) {
     final teams = ref.watch(dwTeamsProvider).value ?? const <Json>[];
     final members = (ref.watch(dwMembersProvider).value ?? const <Json>[]).where((m) => m['is_active'] != false).toList();
-    final showCustomer = !widget.manage || _origin == 'customer';
+    // Việc con do nhân viên tạo: nguồn việc + khách hàng server lấy theo việc cha.
+    final showCustomer = widget.manage ? _origin == 'customer' : widget.parent == null;
+    final tasks = ref.watch(dwTasksProvider).value ?? const <Json>[];
+    final parent = tasks.where((t) => '${t['id']}' == _parentId).firstOrNull ?? widget.parent;
     const gap = SizedBox(height: 12);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.manage) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Thuộc việc cha'),
+            subtitle: Text(_parentId.isEmpty ? 'Không — đây là việc riêng' : dwTitle(parent ?? {'title': _t['parent_title']})),
+            trailing: _parentId.isEmpty
+                ? const Icon(Icons.chevron_right)
+                : IconButton(icon: const Icon(Icons.close), tooltip: 'Bỏ việc cha', onPressed: () => setState(() => _parentId = '')),
+            onTap: () async {
+              final picked = await showSearchPicker(
+                context,
+                title: 'Chọn việc cha',
+                items: [for (final t in dwParentOptions(tasks, widget.task)) PickItem('${t['id']}', dwTitle(t))],
+              );
+              if (picked != null && picked.isNotEmpty && mounted) setState(() => _parentId = picked.first);
+            },
+          ),
+          gap,
+        ] else if (widget.parent != null) ...[
+          Text('Việc con của: ${dwTitle(_p)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          gap,
+        ],
         TextField(
           controller: _title,
           decoration: const InputDecoration(labelText: 'Tên công việc *'),
@@ -209,8 +245,11 @@ class _DeptTaskFormState extends ConsumerState<DeptTaskForm> {
           ),
         ],
         gap,
-        if (widget.manage) ...[
-          Text('Giao cho (chạm ★ để chọn nhóm trưởng)', style: Theme.of(context).textTheme.titleSmall),
+        if (_canAssign) ...[
+          Text(
+            widget.manage ? 'Giao cho (chạm ★ để chọn nhóm trưởng)' : 'Giao cho (chạm ★ để chọn nhóm trưởng; không chọn ai = tự nhận)',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           for (final m in members)
             Builder(
               builder: (_) {

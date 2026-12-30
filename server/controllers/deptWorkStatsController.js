@@ -9,6 +9,7 @@ import { vnDay, vnToday } from '../utils/deptWorkFields.js'
 //   • Tình trạng tính TẠI CUỐI NĂM Y (năm nay: hôm nay), vì DB không lưu lịch sử trạng thái:
 //     hoàn thành sau 31/12/Y thì trong năm Y vẫn là "đang làm" — khớp quy tắc lọc kỳ ở bảng việc.
 //   • Quá hạn là số việc CHƯA xong đã qua hạn, nằm sẵn trong đang làm / chờ xử lý.
+//   • Việc cha và từng việc con đều là một việc (đếm riêng, theo người nhận của chính nó).
 //   • Việc giao nhiều người: tính cho từng người (lượt đã nhận), tổng của ban đếm một lần.
 // Trả kèm `tasks` để client bấm vào số là mở đúng danh sách, không cần gọi thêm.
 // ──────────────────────────────────────────────────────────────────────────────
@@ -34,7 +35,7 @@ export async function getStats(req, res) {
   try {
     const [{ rows: raw }, { rows: members }, { rows: first }] = await Promise.all([
       pool.query(
-        `SELECT t.id, t.title, t.task_code, t.status, t.start_date, t.due_date, t.completed_at,
+        `SELECT t.id, t.title, t.task_code, t.status, t.start_date, t.due_date, t.completed_at, t.parent_id,
                 COALESCE((
                   SELECT json_agg(json_build_object('user_id', u.id, 'full_name', u.full_name)
                                   ORDER BY a.is_lead DESC, u.full_name)
@@ -56,7 +57,7 @@ export async function getStats(req, res) {
         [DEPT_KT_CO_DIEN]),
     ])
 
-    const total = emptyCount()
+    const total = { ...emptyCount(), subtasks: 0 }   // subtasks: số việc con nằm trong tổng
     // Người trong ban luôn có dòng (kể cả 0 việc); người đã nghỉ/chuyển ban có việc thì thêm vào.
     const people = new Map(members.map(m => [m.user_id, { ...m, ...emptyCount() }]))
     const unassigned = emptyCount()
@@ -72,6 +73,7 @@ export async function getStats(req, res) {
     })
     for (const t of tasks) {
       count(total, t)
+      if (t.parent_id) total.subtasks++
       if (!t.assignees.length) count(unassigned, t)
       for (const a of t.assignees) {
         if (!people.has(a.user_id)) people.set(a.user_id, { ...a, ...emptyCount() })

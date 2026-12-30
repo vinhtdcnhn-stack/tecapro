@@ -35,7 +35,8 @@ export default function TaskTimeline({ taskId, task, currentUser, canManage, onC
   const rel = {
     isCreator: task?.created_by === uid,
     isAssignee: task?.assignees?.some(a => a.assignee_id === uid) || false,
-    isLead: task?.assignees?.some(a => a.is_lead && a.assignee_id === uid) || false,
+    isLead: task?.assignees?.some(a => a.is_lead && a.assignee_id === uid) || !!task?.is_upper_lead,
+    isUpper: !!task?.is_upper_member,
     isHead: !!canManage,
   }
   const allowed = allowedEntryTypes(rel)

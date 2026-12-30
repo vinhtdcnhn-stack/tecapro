@@ -118,6 +118,8 @@ class _DeptStatsViewState extends ConsumerState<DeptStatsView> {
                             children: [
                               Text(c.key == 'total' ? 'Tổng của ban' : c.value, style: const TextStyle(fontSize: 12.5)),
                               _num(d, total, 'Cả ban', null, c.key, size: 20),
+                              if (c.key == 'total' && toNum(total['subtasks']) > 0)
+                                Text('gồm ${total['subtasks']} việc con', style: const TextStyle(fontSize: 11.5)),
                             ],
                           ),
                         ),
@@ -131,6 +133,7 @@ class _DeptStatsViewState extends ConsumerState<DeptStatsView> {
             padding: const EdgeInsets.all(16),
             child: Text(
               'Một việc giao nhiều người được tính cho từng người, còn tổng của ban chỉ đếm một lần, nên cộng các nhân viên có thể lớn hơn tổng.\n'
+              'Việc cha và mỗi việc con đều đếm là một việc, tính cho người nhận của chính việc đó.\n'
               'Việc kéo dài qua nhiều năm được tính ở mỗi năm có làm; không tính việc Hủy. Năm đã qua tính theo tình trạng cuối năm đó.\n'
               'Quá hạn nằm trong Đang làm và Chờ xử lý, không phải nhóm riêng.',
               style: note,

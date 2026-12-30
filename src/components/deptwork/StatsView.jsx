@@ -81,6 +81,7 @@ export default function StatsView() {
             <div key={c.key} className="dw-stat-card">
               <span>{c.key === 'total' ? 'Tổng số việc của ban' : c.label}</span>
               {num(data.total, c.key, null, 'Cả ban')}
+              {c.key === 'total' && data.total.subtasks > 0 && <small>trong đó {data.total.subtasks} việc con</small>}
             </div>
           ))}
         </div>
@@ -117,6 +118,7 @@ export default function StatsView() {
 
         <ul className="dw-stat-notes">
           <li>Một việc giao nhiều người được tính cho từng người, còn tổng của ban chỉ đếm một lần. Vì vậy cộng cột nhân viên có thể lớn hơn tổng.</li>
+          <li>Việc cha và mỗi việc con đều đếm là một việc, tính cho người nhận của chính việc đó.</li>
           <li>Việc kéo dài qua nhiều năm được tính ở mỗi năm có làm. Không tính việc đã Hủy.</li>
           <li>Năm đã qua tính theo tình trạng cuối năm đó: việc sang năm sau mới xong thì vẫn là đang làm.</li>
           <li>Quá hạn là phần nằm trong Đang làm và Chờ xử lý, không phải nhóm riêng.</li>

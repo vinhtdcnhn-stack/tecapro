@@ -19,6 +19,7 @@ import 'dw_actions.dart';
 import 'dw_data.dart';
 import 'dw_filters.dart' show dwDurationText;
 import 'dw_task_form.dart';
+import 'dw_tree.dart';
 
 /// Mở trang chi tiết việc phòng (root navigator — tránh 2 AppBar trong shell).
 Future<void> openDeptTask(BuildContext context, String id) =>
@@ -96,10 +97,28 @@ class _Body extends ConsumerWidget {
       ),
     );
 
+    // Các việc người dùng xem được — để liệt kê việc con và biết có mở được việc cha không.
+    final tasks = ref.watch(dwTasksProvider).value ?? const <Json>[];
+    final kids = dwChildren(tasks, id);
+    final canAddChild = dwCanAddChild(t, uid, manage);
+    final parentId = '${t['parent_id'] ?? ''}';
+    final canOpenParent = tasks.any((x) => '${x['id']}' == parentId);
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         _ActionBar(task: t, mine: mine, manage: manage),
+        if (parentId.isNotEmpty)
+          info(
+            'Thuộc việc',
+            InkWell(
+              onTap: canOpenParent ? () => openDeptTask(context, parentId) : null,
+              child: Text(
+                dwParentPath(t),
+                style: canOpenParent ? TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600) : null,
+              ),
+            ),
+          ),
         info(
           'Trạng thái',
           Align(
@@ -155,6 +174,33 @@ class _Body extends ConsumerWidget {
           ),
         if ('${t['description'] ?? ''}'.isNotEmpty) section('Mô tả', [SelectableText('${t['description']}')]),
         if ('${t['instructions'] ?? ''}'.isNotEmpty) section('Chỉ đạo / yêu cầu cụ thể', [SelectableText('${t['instructions']}')]),
+        if (kids.isNotEmpty || canAddChild)
+          section('Việc con${toNum(t['child_count']) > 0 ? ' (xong ${t['child_done_count']}/${t['child_count']})' : ''}', [
+            for (final k in kids)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(dwTitle(k)),
+                subtitle: Text(dwAssigneesSummary(k)),
+                trailing: Text(
+                  '${k['status']}${k['completion_pending'] == true ? ' ⏳' : ''}',
+                  style: TextStyle(color: taskStatusColor(k['status']).$2, fontWeight: FontWeight.w600),
+                ),
+                onTap: () => openDeptTask(context, '${k['id']}'),
+              ),
+            if (canAddChild)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final saved = await openDeptTaskForm(context, ref, manage: manage, parent: t);
+                    if (saved != null) ref.invalidate(dwTaskProvider(id));
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Thêm việc con'),
+                ),
+              ),
+          ]),
         section('Người nhận (${asg.length})', [
           if (asg.isEmpty) Text('Chưa giao cho ai.', style: muted),
           for (final a in asg)
@@ -170,7 +216,7 @@ class _Body extends ConsumerWidget {
                   : null,
             ),
         ]),
-        _Attachments(taskId: id, canUpload: manage || mine != null, manage: manage, uid: uid),
+        _Attachments(taskId: id, canUpload: manage || mine != null || '${t['created_by']}' == '$uid', manage: manage, uid: uid),
         section('Dòng thời gian — báo cáo · chỉ đạo · trao đổi', [_Timeline(task: t, manage: manage, uid: uid)]),
       ],
     );
