@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
+import { userIsHeadOrDeputy as userIsTechHead } from '../middleware/techWorkAccess.js'
 import { userIsHead } from '../middleware/tenderAccess.js'
 
 // Các hàm ĐẾM dùng chung cho cảnh báo/badge — nguồn sự thật duy nhất cho cả endpoint
@@ -38,6 +39,25 @@ export async function deptWorkUnread(userId, userRole) {
         AND ( $2
               OR t.created_by = $1
               OR EXISTS (SELECT 1 FROM dept_work_assignment a
+                          WHERE a.task_id = e.task_id AND a.is_active AND a.assignee_id = $1) )`,
+    [userId, isHead],
+  )
+  return rows[0]?.count || 0
+}
+
+// Như trên, cho việc của Ban Kỹ thuật (module techWork).
+export async function techWorkUnread(userId, userRole) {
+  const isHead = await userIsTechHead(userId, userRole)
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS count
+       FROM tech_work_entry e
+       JOIN tech_work_task t ON t.id = e.task_id
+       LEFT JOIN tech_work_task_read r ON r.task_id = e.task_id AND r.user_id = $1
+      WHERE e.author_id <> $1
+        AND e.created_at > COALESCE(r.last_read_at, 'epoch'::timestamptz)
+        AND ( $2
+              OR t.created_by = $1
+              OR EXISTS (SELECT 1 FROM tech_work_assignment a
                           WHERE a.task_id = e.task_id AND a.is_active AND a.assignee_id = $1) )`,
     [userId, isHead],
   )
@@ -86,13 +106,14 @@ export async function approvalInboxCount(userId) {
   return rows[0]?.count || 0
 }
 
-// Gói cả 4 số liệu cảnh báo của một người dùng.
+// Gói mọi số liệu cảnh báo của một người dùng.
 export async function liveCountsFor(user) {
-  const [ct, dw, tn, inbox] = await Promise.all([
+  const [ct, dw, tw, tn, inbox] = await Promise.all([
     contractTaskUnread(user.id),
     deptWorkUnread(user.id, user.role),
+    techWorkUnread(user.id, user.role),
     tenderChecklistUnread(user.id, user.role),
     approvalInboxCount(user.id),
   ])
-  return { ct, dw, tn, inbox }
+  return { ct, dw, tw, tn, inbox }
 }

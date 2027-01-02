@@ -41,6 +41,7 @@ const helpGroups = <HelpGroup>[
   helpContracts,
   helpContractIn,
   helpDeptWork,
+  helpTechWork,
   helpTender,
   helpApprovals,
   helpAccounting,
@@ -99,6 +100,7 @@ String? helpPageFor(Uri uri) {
     return tab;
   }
   if (p.startsWith('/cong-viec/kt-co-dien')) return 'deptwork';
+  if (p.startsWith('/cong-viec/ky-thuat')) return 'techwork';
   if (p.startsWith('/cong-viec/dau-thau/goi/')) return 'tender-detail';
   if (p.startsWith('/viec-dau-thau/') || p == '/cong-viec/dau-thau/my') return 'tender-my';
   if (p.startsWith('/cong-viec/dau-thau')) return 'tender-list';

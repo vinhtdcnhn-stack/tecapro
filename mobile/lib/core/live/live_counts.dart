@@ -7,30 +7,30 @@ import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 
 /// Số liệu cảnh báo của người đang đăng nhập — khớp `GET /api/live/poll`:
-/// ct = mục trao đổi việc HĐ chưa đọc, dw = việc phòng, tn = đầu việc đấu thầu,
+/// ct = mục trao đổi việc HĐ chưa đọc, dw = việc phòng, tw = việc Ban Kỹ thuật, tn = đầu việc đấu thầu,
 /// inbox = đơn đề xuất đang chờ chính mình duyệt.
 @immutable
 class LiveCounts {
-  const LiveCounts({this.ct = 0, this.dw = 0, this.tn = 0, this.inbox = 0});
-  final int ct, dw, tn, inbox;
+  const LiveCounts({this.ct = 0, this.dw = 0, this.tw = 0, this.tn = 0, this.inbox = 0});
+  final int ct, dw, tw, tn, inbox;
 
   /// Tổng việc chưa đọc (badge "Trang chủ" — mở dashboard "Chưa đọc" để xem).
-  int get unread => ct + dw + tn;
+  int get unread => ct + dw + tw + tn;
 
   /// Số trên icon app — cùng công thức server gửi kèm push (push.js).
   int get badge => unread + inbox;
 
   factory LiveCounts.fromJson(Map<String, dynamic> j) {
     int n(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
-    return LiveCounts(ct: n(j['ct']), dw: n(j['dw']), tn: n(j['tn']), inbox: n(j['inbox']));
+    return LiveCounts(ct: n(j['ct']), dw: n(j['dw']), tw: n(j['tw']), tn: n(j['tn']), inbox: n(j['inbox']));
   }
 
-  Map<String, Object> get query => {'ct': ct, 'dw': dw, 'tn': tn, 'inbox': inbox};
+  Map<String, Object> get query => {'ct': ct, 'dw': dw, 'tw': tw, 'tn': tn, 'inbox': inbox};
 
   @override
-  bool operator ==(Object other) => other is LiveCounts && other.ct == ct && other.dw == dw && other.tn == tn && other.inbox == inbox;
+  bool operator ==(Object other) => other is LiveCounts && other.ct == ct && other.dw == dw && other.tw == tw && other.tn == tn && other.inbox == inbox;
   @override
-  int get hashCode => Object.hash(ct, dw, tn, inbox);
+  int get hashCode => Object.hash(ct, dw, tw, tn, inbox);
 }
 
 /// Long-poll hợp nhất như web (`useLiveAlerts`): server giữ request tới khi số liệu của

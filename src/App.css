@@ -271,8 +271,9 @@ body.dw-page-alert .page {
   body.dw-page-alert .page { animation: none; background-color: #fca5a5; }
 }
 
-/* Cảnh báo tương tự cho công việc HỢP ĐỒNG + ĐẤU THẦU chưa đọc (useLiveAlerts). */
+/* Cảnh báo tương tự cho công việc HỢP ĐỒNG + ĐẤU THẦU + BAN KỸ THUẬT chưa đọc (useLiveAlerts). */
 body.task-page-alert .page,
+body.tw-page-alert .page,
 body.tender-page-alert .page {
   background-color: #f87171;
   background-image: none;
@@ -280,15 +281,17 @@ body.tender-page-alert .page {
 }
 @media (prefers-reduced-motion: reduce) {
   body.task-page-alert .page,
+  body.tw-page-alert .page,
   body.tender-page-alert .page { animation: none; background-color: #fca5a5; }
 }
 
 /* Logo header NHẤP NHÁY cảnh báo khi có việc chưa đọc — cùng điều kiện với nền đỏ
-   (class task-page-alert / dw-page-alert / tender-page-alert do useLiveAlerts gắn lên
+   (class task-page-alert / dw-page-alert / tw-page-alert / tender-page-alert do useLiveAlerts gắn lên
    <body>). Nhìn thấy trên mọi trang vì Header luôn hiện; tiêu đề tab cũng nháy khi ở tab
    khác. Đây là cảnh báo chính hiện nay vì nền đỏ bị ô trắng full-bleed che trên mobile. */
 body.task-page-alert .brand-logo,
 body.dw-page-alert .brand-logo,
+body.tw-page-alert .brand-logo,
 body.tender-page-alert .brand-logo {
   animation: logo-alert-blink 1s ease-in-out infinite;
 }
@@ -299,6 +302,7 @@ body.tender-page-alert .brand-logo {
 @media (prefers-reduced-motion: reduce) {
   body.task-page-alert .brand-logo,
   body.dw-page-alert .brand-logo,
+  body.tw-page-alert .brand-logo,
   body.tender-page-alert .brand-logo { animation: none; opacity: 1; }
 }
 

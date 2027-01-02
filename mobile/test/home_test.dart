@@ -26,6 +26,7 @@ void main() {
     });
     test('việc phòng / đầu việc thầu / không gắn HĐ', () {
       expect(_it({'source_type': 'dept_work_task', 'source_id': 9}).targetUrl, '/cong-viec/kt-co-dien/board?task=9');
+      expect(_it({'source_type': 'tech_work_task', 'source_id': 9}).targetUrl, '/cong-viec/ky-thuat/board?task=9');
       expect(_it({'source_type': 'tender_checklist', 'source_id': 4}).targetUrl, '/viec-dau-thau/4?tl=1');
       expect(_it({'source_type': 'progress'}).targetUrl, isNull);
     });

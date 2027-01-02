@@ -1,0 +1,463 @@
+/* Module Quản lý công việc — Kỹ thuật */
+
+/* flex:1 + min-height:0 để bảng việc nhận vùng cuộn riêng trong .content-area (overflow:hidden) */
+.tw-board { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; min-height: 0; }
+
+.tw-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.tw-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.tw-filter-btn {
+  border: 1px solid #d1d5db; background: #fff; color: #374151;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+}
+.tw-filter-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+/* Bảng desktop — cuộn cả dọc lẫn ngang để dùng được trên màn hình nhỏ */
+.tw-table-wrap { overflow: auto; min-width: 0; min-height: 0; flex: 1; }
+.tw-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tw-table th, .tw-table td {
+  text-align: left; padding: 10px 12px; border-bottom: 1px solid #eef0f2; vertical-align: top;
+}
+.tw-table th { font-weight: 700; color: #4b5563; background: #f9fafb; white-space: nowrap; }
+.tw-table tr.tw-overdue td { background: #fff5f5; }
+.tw-link { background: none; border: none; color: #1d4ed8; font-weight: 600; cursor: pointer; padding: 0; text-align: left; }
+.tw-sub { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tw-actions { white-space: nowrap; display: flex; gap: 6px; }
+
+/* Chỉ đạo / quyết định mới nhất hiển thị ngoài danh sách (1 dòng, cắt gọn) */
+.tw-latest-dir {
+  display: flex; align-items: center; gap: 6px; margin-top: 5px;
+  font-size: 13px; color: #475569; min-width: 0;
+}
+.tw-latest-dir .tw-tl-tag { flex: none; }
+.tw-latest-dir-text {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 360px;
+}
+.tw-task-card .tw-latest-dir { margin-top: 8px; }
+.tw-task-card .tw-latest-dir-text { max-width: 100%; }
+.tw-del-btn { background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+/* Chip / badge */
+.tw-chip, .tw-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.tw-chip { background: #eef2f7; color: #475569; }
+.tw-badge-cust { background: #e0f2fe; color: #075985; }
+.tw-badge-esc { background: #fef3c7; color: #92400e; }
+
+/* Màu trạng thái / ưu tiên (cục bộ cho module) */
+.tw-board .status--waiting, .tw-card-list .status--waiting { background: #f1f5f9; color: #475569; }
+.tw-board .status--doing,   .tw-card-list .status--doing   { background: #dbeafe; color: #1e40af; }
+.tw-board .status--done,    .tw-card-list .status--done    { background: #dcfce7; color: #166534; }
+.tw-board .status--cancel,  .tw-card-list .status--cancel  { background: #f3f4f6; color: #6b7280; }
+.priority--low    { background: #f1f5f9; color: #475569; }
+.priority--normal { background: #eef2f7; color: #475569; }
+.priority--high   { background: #ffedd5; color: #9a3412; }
+.priority--urgent { background: #fee2e2; color: #b91c1c; }
+
+.tw-status-select { border: 1px solid #d1d5db; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: 600; }
+
+/* ── Chờ xác nhận hoàn thành (song song .task-await-* bên công việc hợp đồng) ──
+   Người thực hiện báo xong → dấu ⏳; người GIAO việc / trưởng-phó phòng thấy thêm
+   nút ✔ (xác nhận) và ✘ (chưa đạt, phải nhập lý do). Khối panel trong khung chi tiết
+   dùng chung class .task-await-panel / .task-reject-note (ContractTaskTab.css). */
+.tw-status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.tw-await-wrap  { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.tw-await-mark {
+  font-size: 11px; font-weight: 600; color: #b45309;
+  background: #fef3c7; border: 1px solid #fcd34d; border-radius: 999px; padding: 1px 8px;
+  white-space: nowrap; cursor: help;
+}
+.tw-await-btn {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer; padding: 0;
+  font-size: 12px; font-weight: 700; line-height: 1;
+}
+.tw-await-btn.ok { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+.tw-await-btn.ok:hover { background: #bbf7d0; }
+.tw-await-btn.no { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.tw-await-btn.no:hover { background: #fecaca; }
+
+/* Thẻ mobile */
+.tw-card-list { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; }
+.tw-task-card {
+  border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff;
+  cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.tw-task-card.tw-overdue { border-color: #fca5a5; background: #fff7f7; }
+.tw-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.tw-card-title { font-weight: 700; color: #111827; }
+.tw-card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tw-card-assignees { font-size: 13px; color: #374151; }
+
+/* Giới hạn chiều cao modal việc của phòng: thân cuộn, header/footer (nút Lưu) luôn hiện.
+   Trước đây form cao hơn màn hình → footer bị đẩy ra ngoài, mất nút lưu. */
+.modal.tw-task-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+.modal.tw-task-modal .modal-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+.modal.tw-task-modal .modal-header,
+.modal.tw-task-modal .modal-footer { flex-shrink: 0; }
+
+/* Modal body desktop: lưới 2 cột (ghi đè .modal-body grid mặc định bằng specificity cao hơn).
+   Trường dài (tiêu đề/mô tả/chỉ đạo/giao cho) span hết hàng. */
+.modal-body.tw-modal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  align-items: start;
+}
+.tw-modal-body .tw-full { grid-column: 1 / -1; }
+.tw-modal-body textarea { min-height: 64px; resize: vertical; }
+.tw-note { font-size: 13px; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: 10px; margin: 0; }
+
+/* Danh sách chọn người nhận */
+.tw-assignee-list {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 230px; overflow-y: auto;
+  border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px;
+}
+.tw-assignee-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: 8px;
+}
+.tw-assignee-row:hover { background: #f9fafb; }
+.tw-assignee-row.picked { background: #f0fdf4; }
+.tw-assignee-pick {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1; min-width: 0; cursor: pointer;
+}
+.tw-assignee-pick > span {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tw-assignee-pick input[type="checkbox"] { flex: none; width: 16px; height: 16px; }
+.tw-lead-pick {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  font-size: 12px; font-weight: 600; color: #9ca3af; cursor: pointer; white-space: nowrap;
+}
+.tw-lead-pick.on { color: #b45309; }
+
+/* ── Drawer chi tiết việc ───────────────────────────────────────────────── */
+.tw-drawer-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+  display: flex; justify-content: flex-end; z-index: 1000;
+}
+.tw-drawer-panel {
+  width: 560px; max-width: 95vw; height: 100%;
+  background: #fff; display: flex; flex-direction: column;
+  box-shadow: -8px 0 28px rgba(0,0,0,0.18);
+}
+.tw-drawer-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; border-bottom: 1px solid #eef0f2;
+}
+.tw-drawer-header h3 { margin: 0; font-size: 18px; color: #111827; }
+.tw-drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; min-height: 0; }
+.tw-drawer-footer {
+  display: flex; justify-content: flex-end; gap: 10px;
+  padding: 12px 20px; border-top: 1px solid #eef0f2;
+}
+
+.tw-detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tw-detail-grid { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 0 0 8px; font-size: 14px; }
+.tw-detail-grid dt { color: #6b7280; }
+.tw-detail-grid dd { margin: 0; color: #111827; }
+
+.tw-detail-section { margin-top: 16px; }
+.tw-detail-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.03em; }
+.tw-pre { white-space: pre-wrap; margin: 0; font-size: 14px; color: #1f2937; }
+.tw-esc-note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px; }
+
+.tw-assignee-view { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tw-assignee-view li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tw-lead-tag { font-size: 12px; font-weight: 700; color: #b45309; }
+.tw-accept-tag { font-size: 12px; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 1px 8px; }
+
+.tw-att-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.tw-att-item { display: flex; align-items: center; gap: 8px; }
+.tw-att-name { flex: 1; min-width: 0; color: #1d4ed8; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-att-size { font-size: 12px; color: #9ca3af; flex: none; }
+.tw-att-del { border: none; background: #fee2e2; color: #b91c1c; border-radius: 6px; padding: 2px 8px; cursor: pointer; flex: none; }
+.tw-att-add { display: inline-block; cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; }
+.tw-att-pending .tw-att-name { color: #6b7280; font-style: italic; }
+
+/* Khu hành động trong drawer (chuyển việc / đẩy cấp trên / chấp nhận) */
+.tw-action-area { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.tw-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tw-action-pending {
+  background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; color: #1e3a8a;
+}
+.tw-act-btn {
+  border: 1px solid #d1d5db; background: #fff; color: #374151;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+}
+.tw-act-btn:hover { background: #f9fafb; }
+.tw-act-warn { border-color: #fcd34d; color: #92400e; background: #fffbeb; }
+
+/* Báo cáo vấn đề */
+.tw-issue-list { display: flex; flex-direction: column; gap: 8px; }
+.tw-issue-item {
+  border: 1px solid #fde0c7; background: #fff7ed; border-radius: 10px; padding: 10px 12px;
+}
+.tw-issue-item.tw-issue-done { border-color: #d1fae5; background: #f0fdf4; }
+.tw-issue-content { margin: 0 0 6px; font-size: 14px; }
+.tw-issue-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 12px; color: #6b7280;
+}
+.tw-issue-tag-open { color: #b45309; font-weight: 600; }
+.tw-issue-tag-done { color: #047857; font-weight: 600; }
+.tw-issue-resolve { padding: 4px 10px; font-size: 12px; }
+.tw-issue-add { margin-top: 8px; }
+.tw-issue-add textarea {
+  width: 100%; min-height: 64px; box-sizing: border-box;
+  border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; font: inherit; font-size: 14px;
+}
+.tw-issue-add-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* Nhật ký công việc + năng lực */
+.tw-log, .tw-cap { min-width: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tw-log-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px;
+  flex-shrink: 0;
+}
+/* Vùng cuộn cho bảng/thẻ — cuộn cả dọc lẫn ngang để dùng được trên màn hình nhỏ */
+.tw-scroll-area { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+.tw-log-toolbar label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #374151; font-weight: 600; }
+.tw-log-toolbar select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.tw-log-total { font-size: 14px; color: #374151; }
+.tw-log-add { margin-left: auto; }
+
+.tw-log-table, .tw-cap-table { width: 100%; }
+.tw-log-table .num, .tw-cap-table .num { text-align: right; white-space: nowrap; }
+.tw-log-edit { padding: 4px 10px; font-size: 12px; }
+
+.tw-log-form { margin-top: 16px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; background: #fafafa; flex-shrink: 0; }
+.tw-log-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tw-log-form-grid .msheet-field:nth-child(3),
+.tw-log-form-grid .msheet-field:nth-child(4) { grid-column: 1 / -1; }
+
+/* Chọn buổi làm — các nút toggle đều nhau, không xuống dòng */
+.tw-shift-picker { display: flex; flex-wrap: wrap; gap: 10px; }
+.tw-shift-opt {
+  flex: 1 1 0; min-width: 120px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 10px;
+  background: #fff; cursor: pointer; font-size: 13px; line-height: 1;
+  white-space: nowrap; user-select: none;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.tw-shift-opt:hover { border-color: #9ca3af; }
+.tw-shift-opt.on {
+  border-color: #16a34a; background: #dcfce7; color: #166534; font-weight: 600;
+  box-shadow: inset 0 0 0 1px #16a34a;
+}
+.tw-shift-opt input { accent-color: #16a34a; margin: 0; width: 15px; height: 15px; flex: none; }
+.tw-log-form-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tw-log-form-spacer { flex: 1; }
+
+.tw-log-cards, .tw-cap-cards { display: flex; flex-direction: column; gap: 10px; }
+.tw-log-card, .tw-cap-card {
+  border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; cursor: pointer;
+}
+.tw-log-card-top, .tw-cap-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.tw-cap-card-grid { display: grid; grid-template-columns: auto auto; gap: 4px 14px; font-size: 14px; }
+.tw-cap-card-grid span { color: #6b7280; }
+.tw-cap-card-grid b { text-align: right; }
+
+.tw-util-badge { padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.tw-util-high { background: #fee2e2; color: #b91c1c; }
+.tw-util-mid { background: #dcfce7; color: #15803d; }
+.tw-util-low { background: #fef9c3; color: #a16207; }
+
+@media (max-width: 768px) {
+  .tw-drawer-panel { width: 100%; max-width: 100%; }
+  .tw-log-add { margin-left: 0; }
+
+  /* Mobile: ẩn tiêu đề đầy đủ (dùng "CÔNG VIỆC" gọn trong toolbar), nút thêm full-width. */
+  .tw-board-title { display: none; }
+  .tw-toolbar { gap: 8px; }
+  /* Dòng trên cùng: "CÔNG VIỆC" + ô chọn bộ lọc nằm cạnh nhau cho gọn */
+  .tw-mobile-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .tw-mobile-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tw-filter-select {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    background: #fff;
+    color: #374151;
+    font-size: 13px;
+  }
+  .tw-toolbar .add-btn { width: 100%; }
+}
+
+/* ── Dòng thời gian trao đổi của việc (báo cáo/chỉ đạo/quyết định/trao đổi) ── */
+.tw-tl-list { display: flex; flex-direction: column; gap: 10px; }
+.tw-tl-item {
+  border: 1px solid #e5e7eb; border-left: 3px solid #cbd5e1;
+  background: #fff; border-radius: 10px; padding: 10px 12px;
+}
+.tw-tl-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 12px; color: #6b7280; margin-bottom: 6px;
+}
+.tw-tl-author { font-weight: 600; color: #374151; }
+.tw-tl-time { color: #9ca3af; }
+.tw-tl-del {
+  margin-left: auto; border: none; background: none; color: #9ca3af;
+  cursor: pointer; font-size: 13px; line-height: 1; padding: 2px 4px;
+}
+.tw-tl-del:hover { color: #dc2626; }
+.tw-tl-content { margin: 0; font-size: 14px; }
+.tw-tl-tag { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tw-et-report     { background: #dbeafe; color: #1d4ed8; }
+.tw-et-directive  { background: #fef3c7; color: #b45309; }
+.tw-et-decision   { background: #ede9fe; color: #6d28d9; }
+.tw-et-discussion { background: #f1f5f9; color: #475569; }
+/* Viền trái theo loại để quét nhanh dòng thời gian */
+.tw-tl-item:has(.tw-et-report)    { border-left-color: #2563eb; }
+.tw-tl-item:has(.tw-et-directive) { border-left-color: #d97706; }
+.tw-tl-item:has(.tw-et-decision)  { border-left-color: #7c3aed; }
+
+.tw-tl-add { margin-top: 10px; }
+.tw-tl-type {
+  border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 8px; font: inherit;
+  font-size: 14px; margin-bottom: 8px; background: #fff;
+}
+/* Ô soạn gộp: ảnh xem trước nằm NGAY TRONG khung nhập như Telegram/WhatsApp */
+.tw-tl-box {
+  border: 1px solid #d1d5db; border-radius: 8px; background: #fff;
+  padding: 6px; display: flex; flex-direction: column; gap: 6px;
+}
+.tw-tl-box:focus-within { border-color: var(--brand, #16a34a); box-shadow: 0 0 0 2px rgba(22, 163, 74, .15); }
+.tw-tl-box textarea {
+  width: 100%; min-height: 64px; box-sizing: border-box;
+  border: none; outline: none; padding: 4px; font: inherit; font-size: 14px; resize: vertical;
+  background: transparent;
+}
+.tw-tl-add-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
+.tw-tl-img-btn {
+  margin-right: auto; border: 1px solid #d1d5db; background: #fff; border-radius: 8px;
+  padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: #374151;
+}
+.tw-tl-img-btn:hover { background: #f9fafb; }
+
+/* Ảnh trong mục dòng thời gian: hiện đủ, giữ đúng tỉ lệ; nhiều ảnh xếp dọc; bấm để phóng to */
+.tw-tl-imgs { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.tw-tl-imgs img {
+  max-width: 300px; max-height: 260px; width: auto; height: auto; object-fit: contain;
+  border-radius: 8px; border: 1px solid #e5e7eb; cursor: zoom-in; background: #f3f4f6;
+}
+
+/* Xem trước ảnh sắp gửi — nằm trong khung nhập, giữ đúng tỉ lệ, xếp dọc */
+.tw-tl-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 2px 2px 0; }
+.tw-tl-preview-item { position: relative; }
+.tw-tl-preview-item img {
+  max-width: 260px; max-height: 220px; width: auto; height: auto; object-fit: contain;
+  border-radius: 8px; border: 1px solid #e5e7eb; display: block;
+}
+.tw-tl-preview-item button {
+  position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%;
+  border: none; background: #ef4444; color: #fff; cursor: pointer; font-weight: 700; line-height: 1;
+}
+
+/* Lightbox phóng to ảnh */
+.tw-tl-lightbox {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, .8); z-index: 1000;
+  display: flex; align-items: center; justify-content: center; cursor: zoom-out;
+}
+.tw-tl-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 6px; }
+
+/* ── Cảnh báo "chưa đọc": chấm nhấp nháy + nền hàng nhẹ ── */
+.tw-unread-dot {
+  display: inline-block; width: 9px; height: 9px; margin-right: 7px;
+  border-radius: 50%; background: #ef4444; vertical-align: middle;
+  animation: tw-blink 1s steps(1, end) infinite;
+}
+.tw-table tr.tw-has-unread > td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+.tw-task-card.tw-has-unread { border-color: #fca5a5; }
+@keyframes tw-blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) {
+  .tw-unread-dot { animation: none; }
+}
+
+/* ── Tìm kiếm, lọc theo kỳ, mã + ngày bắt đầu, thống kê ── */
+.tw-filters .tw-period-select {
+  border: 1px solid #d1d5db; border-radius: 999px; padding: 6px 12px;
+  background: #fff; color: #374151; font-size: 13px;
+}
+.tw-filter-btn:disabled { opacity: .45; cursor: not-allowed; }
+.tw-period-range { display: flex; align-items: center; gap: 6px; }
+.tw-period-range .date-input-wrap { width: 145px; border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+.tw-period-label { font-size: 13px; color: #6b7280; }
+.tw-search {
+  flex: 1 1 220px; min-width: 0; max-width: 360px; margin-left: auto;
+  border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px;
+}
+.tw-code {
+  display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px;
+  background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 700;
+}
+.tw-duration { font-size: 12px; color: #6b7280; white-space: nowrap; }
+.tw-latest-date { flex: none; color: #9ca3af; font-size: 12px; }
+
+.tw-stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tw-stat-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff;
+}
+.tw-stat-card > span:first-child { font-size: 13px; color: #6b7280; }
+.tw-stat-card .tw-stat-num, .tw-stat-card .tw-stat-zero { font-size: 22px; }
+.tw-stat-num { background: none; border: none; padding: 0; cursor: pointer; font: inherit; font-weight: 700; color: #1d4ed8; }
+.tw-stat-num:hover { text-decoration: underline; }
+.tw-stat-num.late, .tw-stat-late { color: #b91c1c; }
+.tw-stat-zero { color: #9ca3af; }
+.tw-stat-notes { margin: 14px 0; padding-left: 18px; font-size: 13px; color: #6b7280; line-height: 1.6; }
+.modal-body.tw-stat-list { display: block; overflow: auto; }
+
+@media (max-width: 768px) {
+  .tw-search { flex-basis: 100%; max-width: none; margin-left: 0; }
+  .tw-mobile-head { flex-wrap: wrap; }
+}
+.tw-table.tw-cap-table th.num, .tw-table.tw-cap-table td.num { text-align: right; }
+
+/* ── Việc cha / việc con ── */
+.tw-tree-cell { display: flex; align-items: flex-start; gap: 6px; }
+.tw-tree-main { min-width: 0; flex: 1; }
+.tw-tree-toggle {
+  flex: none; background: none; border: none; padding: 0 4px; cursor: pointer;
+  font-size: 15px; line-height: 1.4; color: #475569;
+}
+.tw-tree-branch { flex: none; padding: 0 2px; color: #9ca3af; }
+.tw-parent-line { margin-top: 3px; font-size: 12px; color: #6b7280; font-weight: 400; }
+/* Việc cha không khớp bộ lọc, chỉ hiện để biết việc con thuộc đâu */
+.tw-table tr.tw-context > td, .tw-task-card.tw-context { opacity: 0.55; }
+.tw-subtasks { list-style: none; margin: 0 0 10px; padding: 0; }
+.tw-subtasks li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef0f2; }
+.tw-subtask-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tw-subtask-who { font-size: 12px; color: #6b7280; }
+.tw-stat-card small { font-size: 12px; color: #6b7280; }
+
+/* ── Báo cáo theo kỳ ── */
+.tw-rp-cell { min-width: 240px; }
+.tw-rp-line { font-size: 13px; line-height: 1.5; color: #374151; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tw-rp-line + .tw-rp-line { margin-top: 4px; }

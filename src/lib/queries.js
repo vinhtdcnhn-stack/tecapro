@@ -23,6 +23,9 @@ export const qk = {
   // Việc phòng (KT Cơ điện)
   deptTeams: ['dept-work', 'teams'],
   deptMembers: ['dept-work', 'members'],
+  // Việc Ban Kỹ thuật
+  techTeams: ['tech-work', 'teams'],
+  techMembers: ['tech-work', 'members'],
   // Đề xuất / Phê duyệt
   approvalsMy: ['approvals', 'my'],
   approvalsInbox: ['approvals', 'inbox'],
@@ -51,6 +54,8 @@ export const fetchers = {
   tender: (id) => apiGet(`/tender/${id}`),
   deptTeams: () => apiGet('/dept-work/teams', { conditional: true }),
   deptMembers: () => apiGet('/dept-work/members', { conditional: true }),
+  techTeams: () => apiGet('/tech-work/teams', { conditional: true }),
+  techMembers: () => apiGet('/tech-work/members', { conditional: true }),
   approvalsMy: () => apiGet('/approvals/requests/my'),
   approvalsInbox: () => apiGet('/approvals/requests/inbox'),
   approvalsBrowse: (endpoint) => apiGet(endpoint),
@@ -88,6 +93,8 @@ export function useTender(id, opts = {}) {
 
 export const useDeptTeams = (opts = {}) => useQuery({ queryKey: qk.deptTeams, queryFn: fetchers.deptTeams, ...opts })
 export const useDeptMembers = (opts = {}) => useQuery({ queryKey: qk.deptMembers, queryFn: fetchers.deptMembers, ...opts })
+export const useTechTeams = (opts = {}) => useQuery({ queryKey: qk.techTeams, queryFn: fetchers.techTeams, ...opts })
+export const useTechMembers = (opts = {}) => useQuery({ queryKey: qk.techMembers, queryFn: fetchers.techMembers, ...opts })
 
 export const useApprovalsMy = (opts = {}) => useQuery({ queryKey: qk.approvalsMy, queryFn: fetchers.approvalsMy, ...opts })
 export const useApprovalsInbox = (opts = {}) => useQuery({ queryKey: qk.approvalsInbox, queryFn: fetchers.approvalsInbox, ...opts })

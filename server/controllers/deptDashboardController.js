@@ -18,6 +18,7 @@ const DASH_TTL = 5 * 60 // 5'
 // Nguồn việc (assignee là người thuộc phòng):
 //   • contract_task.assigned_to            — việc triển khai HĐ bán   (side 'Bán')
 //   • dept_work_task ⨝ dept_work_assignment — việc nội bộ phòng        (side 'Phòng')
+//   • tech_work_task ⨝ tech_work_assignment — việc Ban Kỹ thuật        (side 'Phòng')
 //   • tender_checklist_item.assignee_id    — đầu việc đấu thầu        (side 'Đấu thầu')
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -63,10 +64,11 @@ export async function getDeptWorkDashboard(req, res) {
     const memberIds = members.map(m => m.id)
     if (!memberIds.length) return { summary: emptySummary(), items: [], department_id: deptId }
 
-    // Nạp 3 nguồn việc + bản ghi ghim/nhắc của người xem song song.
+    // Nạp 4 nguồn việc + bản ghi ghim/nhắc của người xem song song.
     const [
       { rows: ctRows },
       { rows: dwRows },
+      { rows: twRows },
       { rows: tcRows },
       { rows: trk },
     ] = await Promise.all([
@@ -91,6 +93,18 @@ export async function getDeptWorkDashboard(req, res) {
                 ru.full_name AS completion_requested_by_name
            FROM dept_work_task t
            JOIN dept_work_assignment a
+             ON a.task_id = t.id AND a.is_active AND a.accept_state <> 'rejected'
+            AND a.assignee_id = ANY($1)
+           JOIN app_user u ON u.id = a.assignee_id
+           LEFT JOIN app_user ru ON ru.id = t.completion_requested_by
+          WHERE t.status NOT IN ('Hoàn thành', 'Hủy') OR t.completion_pending`,
+        [memberIds]),
+      pool.query(
+        `SELECT t.id, t.title, t.due_date, u.full_name AS assignee_name,
+                t.completion_pending, t.completion_requested_at,
+                ru.full_name AS completion_requested_by_name
+           FROM tech_work_task t
+           JOIN tech_work_assignment a
              ON a.task_id = t.id AND a.is_active AND a.accept_state <> 'rejected'
             AND a.assignee_id = ANY($1)
            JOIN app_user u ON u.id = a.assignee_id
@@ -142,19 +156,21 @@ export async function getDeptWorkDashboard(req, res) {
     }
 
     // ── Việc nội bộ phòng: gộp theo task id (một việc có thể giao nhiều người).
-    const dwGroups = new Map()
-    dwRows.forEach(t => {
-      if (!dwGroups.has(t.id)) dwGroups.set(t.id, { rep: t, names: [] })
-      dwGroups.get(t.id).names.push(t.assignee_name)
-    })
-    for (const { rep, names } of dwGroups.values()) {
-      items.push(attach({
-        source_type: 'dept_work_task', source_id: rep.id, side: 'Phòng',
-        contract_id: null, contract_no: null,
-        due_date: iso(rep.due_date), title: rep.title || 'Công việc', kind: 'Công việc',
-        assignees: joinNames(names), sub: `👤 ${joinNames(names)}`,
-        ...pendingInfo(rep),
-      }))
+    for (const [sourceType, workRows] of [['dept_work_task', dwRows], ['tech_work_task', twRows]]) {
+      const groups = new Map()
+      workRows.forEach(t => {
+        if (!groups.has(t.id)) groups.set(t.id, { rep: t, names: [] })
+        groups.get(t.id).names.push(t.assignee_name)
+      })
+      for (const { rep, names } of groups.values()) {
+        items.push(attach({
+          source_type: sourceType, source_id: rep.id, side: 'Phòng',
+          contract_id: null, contract_no: null,
+          due_date: iso(rep.due_date), title: rep.title || 'Công việc', kind: 'Công việc',
+          assignees: joinNames(names), sub: `👤 ${joinNames(names)}`,
+          ...pendingInfo(rep),
+        }))
+      }
     }
 
     // ── Đầu việc đấu thầu: mỗi đầu việc một người được giao.

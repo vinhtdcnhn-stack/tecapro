@@ -46,6 +46,7 @@ void main() {
       '/qlda/12?tab=purchase-contract-info': 'cin-list',
       '/qlda/12?tab=purchase-contract-info&inId=3&inTab=payment': 'cin-payment',
       '/cong-viec/kt-co-dien/logs': 'deptwork',
+      '/cong-viec/ky-thuat/board?task=3': 'techwork',
       '/cong-viec/dau-thau/goi/5?tab=lots': 'tender-detail',
       '/viec-dau-thau/9': 'tender-my',
       '/cong-viec/dau-thau/reports': 'tender-list',

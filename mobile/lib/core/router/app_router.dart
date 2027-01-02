@@ -7,6 +7,7 @@ import '../../features/accounting/acc_page.dart';
 import '../../features/admin/adm_page.dart';
 import '../../features/auth/login_page.dart';
 import '../../features/common/coming_soon_page.dart';
+import '../../features/techwork/tw_page.dart';
 import '../../features/tender/td_detail.dart';
 import '../../features/warranty_lookup/wl_page.dart';
 import '../../features/tender/td_item_page.dart';
@@ -108,6 +109,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/cong-viec/kt-co-dien/:section',
           builder: (context, state) => DeptWorkPage(section: state.pathParameters['section'], taskId: state.uri.queryParameters['task']),
+        ),
+        GoRoute(
+          path: '/cong-viec/ky-thuat',
+          builder: (context, state) => TechWorkPage(taskId: state.uri.queryParameters['task']),
+        ),
+        GoRoute(
+          path: '/cong-viec/ky-thuat/:section',
+          builder: (context, state) => TechWorkPage(section: state.pathParameters['section'], taskId: state.uri.queryParameters['task']),
         ),
         GoRoute(path: '/cong-viec/dau-thau', builder: (context, state) => const TenderPage()),
         // '/goi/:id' đặt TRƯỚC '/:section' để không bị hiểu là mục.

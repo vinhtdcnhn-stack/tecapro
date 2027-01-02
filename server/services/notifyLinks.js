@@ -22,6 +22,9 @@ export const contractInLink = (contractId, inId, inTab) =>
 // Việc phòng (module Công việc KT Cơ điện).
 export const deptTaskLink = (taskId) => `/cong-viec/kt-co-dien/board${qs({ task: taskId })}`
 
+// Việc của Ban Kỹ thuật (module Công việc kỹ thuật).
+export const techTaskLink = (taskId) => `/cong-viec/ky-thuat/board${qs({ task: taskId })}`
+
 // Gói thầu / đầu việc checklist của người được giao (tl=1 mở luôn dòng thời gian).
 export const tenderLink = (tenderId, tab) => (tenderId ? `/cong-viec/dau-thau/goi/${tenderId}${qs({ tab })}` : null)
 export const tenderItemLink = (itemId, timeline = false) =>

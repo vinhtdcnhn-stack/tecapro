@@ -1,0 +1,167 @@
+import { useState, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { API } from '../../config/api'
+import { useCopyMenu } from '../common/useCopyMenu.jsx'
+import DateInput from '../contracts/DateInput'
+import useIsMobile from '../contracts/useIsMobile'
+import { TECHWORK_BASE } from './techWorkNav'
+import { PERIODS, periodRange } from './techWorkFilters'
+import { parentPath } from './techWorkTree'
+import { assigneesSummary } from './techWorkUtils'
+import { buildReport, exportReport, reportLine, dmy } from './techWorkReport'
+
+const REPORT_PERIODS = PERIODS.filter(p => p.key)
+
+async function getJson(url) {
+  const r = await fetch(url)
+  const d = await r.json()
+  if (!r.ok) throw new Error(d.error || 'Không tải được báo cáo.')
+  return d
+}
+
+const Reports = ({ list }) => list.map(e => <div key={e.id} className="tw-rp-line">{reportLine(e)}</div>)
+
+// Báo cáo công việc từ ngày A đến ngày B (một bảng chung, xem cột Tình trạng), xem tại chỗ hoặc xuất Excel.
+// Nhân viên thấy việc của mình; Trưởng/Phó ban thấy cả ban và lọc được theo người (server gác).
+export default function ReportView({ members, canManage }) {
+  const isMobile = useIsMobile()
+  const navigate = useNavigate()
+  const [period, setPeriod] = useState('week')
+  const [range, setRange] = useState(() => periodRange('week'))
+  const [person, setPerson] = useState('')
+  const [loaded, setLoaded] = useState(null)   // { key, tasks, entries } | { key, error }
+  const [exporting, setExporting] = useState(false)
+
+  const badRange = range.from > range.to
+  const key = `${range.from}|${range.to}`
+  useEffect(() => {
+    if (badRange) return undefined
+    let alive = true
+    Promise.all([
+      getJson(`${API}/tech-work/tasks`),
+      getJson(`${API}/tech-work/report-entries?from=${range.from}&to=${range.to}`),
+    ])
+      .then(([tasks, entries]) => { if (alive) setLoaded({ key, tasks, entries }) })
+      .catch(e => { if (alive) setLoaded({ key, error: e.message || 'Không tải được báo cáo.' }) })
+    return () => { alive = false }
+  }, [key, badRange, range.from, range.to])
+
+  const data = !badRange && loaded?.key === key ? loaded : null
+  const rows = useMemo(
+    () => (data?.tasks ? buildReport(data.tasks, data.entries, range, person) : null),
+    [data, range, person])
+
+  const link = (t) => `${TECHWORK_BASE}/board?task=${t.id}`
+  const { getRowProps, copyMenu } = useCopyMenu(
+    (r) => [
+      `📌 ${r.task.title}${r.state ? ` — ${r.state.text}` : ''}`,
+      `Người nhận: ${assigneesSummary(r.task.assignees)}`,
+      `Bắt đầu: ${dmy(r.task.start_date)} · Hạn: ${dmy(r.task.due_date) || '—'}`,
+      ...r.reports.map(reportLine),
+    ].join('\n'),
+    (r) => r.task.title,
+    (r) => link(r.task),
+  )
+
+  function changePeriod(k) {
+    setPeriod(k)
+    if (k !== 'custom') setRange(periodRange(k))
+  }
+
+  async function handleExport() {
+    setExporting(true)
+    try {
+      await exportReport(rows, range, members.find(m => String(m.user_id) === person)?.full_name)
+    } catch (e) {
+      console.error('export tech-work report:', e)
+      alert('Xuất Excel thất bại.')
+    } finally { setExporting(false) }
+  }
+
+  const title = (r) => (
+    <>
+      {r.task.task_code && <span className="tw-code">{r.task.task_code}</span>}
+      <button className="tw-link" onClick={() => navigate(link(r.task))}>{r.task.title}</button>
+      {r.depth === 0 && r.task.parent_id && <div className="tw-parent-line">↳ Thuộc việc: {parentPath(r.task)}</div>}
+    </>
+  )
+
+  return (
+    <div className="tw-cap">
+      <div className="tw-log-toolbar">
+        <label>Kỳ báo cáo
+          <select value={period} onChange={e => changePeriod(e.target.value)}>
+            {REPORT_PERIODS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
+          </select>
+        </label>
+        {period === 'custom' ? (
+          <div className="tw-period-range">
+            <DateInput value={range.from} onChange={e => e.target.value && setRange({ ...range, from: e.target.value })} />
+            <span>→</span>
+            <DateInput value={range.to} onChange={e => e.target.value && setRange({ ...range, to: e.target.value })} />
+          </div>
+        ) : <span className="tw-period-label">{dmy(range.from)} → {dmy(range.to)}</span>}
+        {canManage && (
+          <label>Nhân viên
+            <select value={person} onChange={e => setPerson(e.target.value)}>
+              <option value="">Cả ban</option>
+              {members.map(m => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="button" className="add-btn tw-log-add hide-on-mobile" disabled={!rows || exporting} onClick={handleExport}>
+          {exporting ? 'Đang xuất…' : 'Xuất Excel'}
+        </button>
+      </div>
+
+      {badRange ? <p className="dash-empty">Ngày bắt đầu đang sau ngày kết thúc. Hãy chọn lại.</p>
+        : data?.error ? <p className="dash-empty">{data.error}</p>
+        : !rows ? <p className="dash-empty">Đang tải báo cáo...</p>
+        : !rows.length ? <p className="dash-empty">Không có việc nào trong kỳ này.</p>
+        : isMobile ? (
+          <div className="tw-scroll-area tw-card-list">
+            {rows.map(r => (
+              <div key={r.task.id} className={`tw-task-card${r.context ? ' tw-context' : ''}`}
+                style={{ marginLeft: r.depth * 14 }} {...getRowProps(r)}>
+                <div>{title(r)}</div>
+                {r.state && <div className={r.state.late ? 'tw-stat-late' : ''}>{r.state.text}</div>}
+                <div className="tw-card-meta">
+                  <span className="tw-chip">Bắt đầu: {dmy(r.task.start_date)}</span>
+                  <span className="tw-chip">Hạn: {dmy(r.task.due_date) || '—'}</span>
+                  {r.completedOn && <span className="tw-chip">Xong: {dmy(r.completedOn)}</span>}
+                </div>
+                <div className="tw-card-assignees">{assigneesSummary(r.task.assignees)}</div>
+                <Reports list={r.reports} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="tw-scroll-area">
+            <table className="tw-table">
+              <thead>
+                <tr>
+                  <th>STT</th><th>Công việc</th><th>Người nhận</th><th>Bắt đầu</th><th>Hạn</th>
+                  <th>Hoàn thành</th><th>Tình trạng</th><th>Báo cáo trong kỳ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(r => (
+                  <tr key={r.task.id} className={r.context ? 'tw-context' : ''} {...getRowProps(r)}>
+                    <td>{r.no}</td>
+                    <td style={{ paddingLeft: 12 + r.depth * 28 }}>{title(r)}</td>
+                    <td>{assigneesSummary(r.task.assignees)}</td>
+                    <td>{dmy(r.task.start_date)}</td>
+                    <td>{dmy(r.task.due_date) || '—'}</td>
+                    <td>{dmy(r.completedOn)}</td>
+                    <td className={r.state?.late ? 'tw-stat-late' : ''}>{r.state?.text}</td>
+                    <td className="tw-rp-cell"><Reports list={r.reports} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      {copyMenu}
+    </div>
+  )
+}

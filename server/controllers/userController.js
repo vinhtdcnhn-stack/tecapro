@@ -84,7 +84,7 @@ export async function createUser(req, res) {
     }
     await client.query('COMMIT')
     // Tạo user đổi danh sách users/managers; gán vị trí có thể đổi thành viên phòng KT cơ điện.
-    invalidateLookup('users', 'managers', 'dw-members', 'approval-users')
+    invalidateLookup('users', 'managers', 'dw-members', 'tw-members', 'approval-users')
     res.json({
       success: true,
       id: userId,
@@ -383,7 +383,7 @@ export async function updateUser(req, res) {
     }
 
     // Sửa user (tên/phòng/vị trí) đổi users/managers + có thể đổi thành viên phòng KT cơ điện.
-    invalidateLookup('users', 'managers', 'dw-members', 'approval-users')
+    invalidateLookup('users', 'managers', 'dw-members', 'tw-members', 'approval-users')
     res.json({ success: true, id: rows[0].id })
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})

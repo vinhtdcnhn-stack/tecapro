@@ -113,6 +113,14 @@ TRUNCATE TABLE
   dept_work_task_attachment,
   dept_work_task_read,
   dept_work_team,
+  -- Việc Ban Kỹ thuật (giữ lại tech_work_team = danh mục nhóm, chỉ migration 114 tạo)
+  tech_work_assignment,
+  tech_work_entry,
+  tech_work_entry_image,
+  tech_work_log,
+  tech_work_task,
+  tech_work_task_attachment,
+  tech_work_task_read,
   -- Đề xuất / phê duyệt (giữ lại approval_form* = mẫu quy trình)
   approval_request,
   approval_request_attachment,

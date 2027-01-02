@@ -19,12 +19,13 @@ export function pendingInfo(t) {
   }
 }
 
-// Gắn unread_count cho công việc HĐ ('task'), việc phòng ('dept_work_task') và đầu việc
+// Gắn unread_count cho công việc HĐ ('task'), việc phòng ('dept_work_task'), việc Ban Kỹ thuật ('tech_work_task') và đầu việc
 // đấu thầu ('tender_checklist') — để dashboard tô nền hổ phách dòng việc khi có nội dung
 // dòng thời gian chưa đọc (song song chấm chưa đọc trong tab). Sửa items tại chỗ.
 export async function attachUnread(items, userId) {
   const taskIds = items.filter(i => i.source_type === 'task').map(i => i.source_id)
   const dwIds   = items.filter(i => i.source_type === 'dept_work_task').map(i => i.source_id)
+  const twIds   = items.filter(i => i.source_type === 'tech_work_task').map(i => i.source_id)
   const tnIds   = items.filter(i => i.source_type === 'tender_checklist').map(i => i.source_id)
   // entryTbl/readTbl gắn với cột khóa `col` (task_id với HĐ/phòng, item_id với đấu thầu).
   const countUnread = (entryTbl, readTbl, col, ids) =>
@@ -38,14 +39,16 @@ export async function attachUnread(items, userId) {
             GROUP BY e.${col}`, [userId, ids])
           .then(r => new Map(r.rows.map(x => [String(x.k), x.c])))
       : Promise.resolve(new Map())
-  const [ctMap, dwMap, tnMap] = await Promise.all([
+  const [ctMap, dwMap, twMap, tnMap] = await Promise.all([
     countUnread('contract_task_entry', 'contract_task_read', 'task_id', taskIds),
     countUnread('dept_work_entry', 'dept_work_task_read', 'task_id', dwIds),
+    countUnread('tech_work_entry', 'tech_work_task_read', 'task_id', twIds),
     countUnread('tender_checklist_entry', 'tender_checklist_read', 'item_id', tnIds),
   ])
   items.forEach(i => {
     if (i.source_type === 'task') i.unread_count = ctMap.get(String(i.source_id)) || 0
     else if (i.source_type === 'dept_work_task') i.unread_count = dwMap.get(String(i.source_id)) || 0
+    else if (i.source_type === 'tech_work_task') i.unread_count = twMap.get(String(i.source_id)) || 0
     else if (i.source_type === 'tender_checklist') i.unread_count = tnMap.get(String(i.source_id)) || 0
   })
 }

@@ -9,7 +9,7 @@ class NavItem {
   final IconData icon;
   final String path;
 
-  /// Mục con (vd "Công việc" → KT Cơ điện / Đấu thầu). Có ≥2 con thì bấm sẽ mở chọn.
+  /// Mục con (vd "Công việc" → KT Cơ điện / Kỹ thuật / Đấu thầu). Có ≥2 con thì bấm sẽ mở chọn.
   final List<NavItem> children;
 
   /// Tiền tố đường dẫn coi là thuộc mục này (để tô sáng mục đang chọn).
@@ -36,6 +36,13 @@ List<NavItem> buildNavItems(AppUser user) {
         icon: Icons.engineering,
         path: '/cong-viec/kt-co-dien',
         rootRe: RegExp(r'^/cong-viec/kt-co-dien/(board|logs|capacity|stats)$'),
+      ),
+    if (user.has('module.techwork.view'))
+      NavItem(
+        label: 'Kỹ thuật',
+        icon: Icons.build_outlined,
+        path: '/cong-viec/ky-thuat',
+        rootRe: RegExp(r'^/cong-viec/ky-thuat/(board|logs|capacity|stats)$'),
       ),
     if (user.has('module.tender.view'))
       NavItem(

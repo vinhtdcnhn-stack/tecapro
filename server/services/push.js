@@ -135,7 +135,7 @@ export async function pushToUsers(userIds, text, opts = {}) {
     await Promise.all([...new Map(rows.map(r => [r.user_id, r])).values()].map(async (r) => {
       try {
         const c = await liveCountsFor({ id: r.user_id, role: r.role })
-        badges.set(r.user_id, c.ct + c.dw + c.tn + c.inbox)
+        badges.set(r.user_id, c.ct + c.dw + c.tw + c.tn + c.inbox)
       } catch { /* bỏ badge */ }
     }))
     const base = { title, body, link: opts.link, action: Boolean(opts.action) }

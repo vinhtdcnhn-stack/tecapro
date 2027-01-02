@@ -33,6 +33,7 @@ const CONTRACT_IN_TAB_TO_PAGE = {
 }
 
 const DEPT_SECTION_TO_PAGE = { board: 'dw-board', report: 'dw-report', logs: 'dw-logs', capacity: 'dw-capacity', stats: 'dw-stats' }
+const TECH_SECTION_TO_PAGE = { board: 'tw-board', report: 'tw-report', logs: 'tw-logs', capacity: 'tw-capacity', stats: 'tw-stats' }
 
 const APPROVAL_SECTION_TO_PAGE = {
   my: 'ap-my', inbox: 'ap-inbox', upcoming: 'ap-other',
@@ -73,6 +74,9 @@ export function resolveHelpTarget(pathname, search, homeDashKey) {
 
   const dept = pathname.match(/^\/cong-viec\/kt-co-dien(?:\/([a-z-]+))?/)
   if (dept) return { groupId: 'deptwork', pageId: DEPT_SECTION_TO_PAGE[dept[1]] || 'dw-board' }
+
+  const tech = pathname.match(/^\/cong-viec\/ky-thuat(?:\/([a-z-]+))?/)
+  if (tech) return { groupId: 'techwork', pageId: TECH_SECTION_TO_PAGE[tech[1]] || 'tw-board' }
 
   // Chi tiết gói thầu: tab đang mở không nằm trong URL → mở trang "Thông tin chung".
   if (pathname.startsWith('/cong-viec/dau-thau/goi/')) return { groupId: 'tender', pageId: 'td-info' }

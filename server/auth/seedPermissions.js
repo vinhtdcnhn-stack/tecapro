@@ -73,11 +73,12 @@ export async function seedBootstrap(client = pool) {
      ON CONFLICT DO NOTHING`,
   )
   // module.deptwork.view  → position có ≥1 user phòng KT Cơ điện (dept 7).
+  // module.techwork.view  → position có ≥1 user Ban Kỹ thuật (dept 8).
   // module.tender.view    → position có ≥1 user Ban Kế hoạch Đấu thầu (dept 9).
   // dashboard.accounting  → position có ≥1 user Ban Kế Toán (dept 2).
   // dashboard.tender      → position có ≥1 user Ban Kế hoạch Đấu thầu (dept 9).
   for (const [perm, dept] of [
-    ['module.deptwork.view', 7], ['module.tender.view', 9],
+    ['module.deptwork.view', 7], ['module.techwork.view', 8], ['module.tender.view', 9],
     ['dashboard.accounting.view', 2], ['dashboard.tender.view', 9],
   ]) {
     await client.query(

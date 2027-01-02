@@ -380,27 +380,29 @@ export async function getAssignedTasks(req, res) {
       ...pendingInfo(t),
     }))
 
-    // Việc của module KT Cơ điện được giao trực tiếp cho user (không gắn hợp đồng).
-    const dw = await pool.query(
+    // Việc của hai module công việc phòng (Dự án & CGCN, Kỹ thuật) được giao trực tiếp cho
+    // user (không gắn hợp đồng). Hai bộ bảng tách biệt, chỉ chung các cột đọc ở đây.
+    const workItems = (await Promise.all([
+      ['dept_work', 'KT Cơ điện'], ['tech_work', 'Kỹ thuật'],
+    ].map(async ([tbl, sub]) => (await pool.query(
       `SELECT t.id, t.title, t.due_date, t.completion_pending, t.completion_requested_at,
               ru.full_name AS completion_requested_by_name,
               tr.pinned, tr.remind_at
-         FROM dept_work_task t
-         JOIN dept_work_assignment a
+         FROM ${tbl}_task t
+         JOIN ${tbl}_assignment a
            ON a.task_id = t.id AND a.is_active AND a.assignee_id = $1 AND a.accept_state <> 'rejected'
          LEFT JOIN app_user ru ON ru.id = t.completion_requested_by
          LEFT JOIN pm_dashboard_tracking tr
-           ON tr.user_id = $1 AND tr.source_type = 'dept_work_task' AND tr.source_id = t.id
-        WHERE t.status NOT IN ('Hoàn thành', 'Hủy') OR t.completion_pending`, [userId])
-    const dwItems = dw.rows.map(t => ({
-      source_type: 'dept_work_task', source_id: t.id, side: 'Phòng',
+           ON tr.user_id = $1 AND tr.source_type = '${tbl}_task' AND tr.source_id = t.id
+        WHERE t.status NOT IN ('Hoàn thành', 'Hủy') OR t.completion_pending`, [userId])).rows.map(t => ({
+      source_type: `${tbl}_task`, source_id: t.id, side: 'Phòng',
       contract_id: null, contract_no: null,
       due_date: iso(t.due_date),
-      title: t.title || 'Công việc', sub: 'KT Cơ điện', kind: 'Công việc',
+      title: t.title || 'Công việc', sub, kind: 'Công việc',
       pinned: t.pinned || false,
       remind_at: t.remind_at ? iso(t.remind_at) : null,
       ...pendingInfo(t),
-    }))
+    }))))).flat()
 
     // Đầu việc checklist đấu thầu giao trực tiếp cho user. Người được giao có thể không
     // thuộc Ban Đấu thầu nên không thấy gói trong module — gom vào đây để vẫn nắm việc.
@@ -423,7 +425,7 @@ export async function getAssignedTasks(req, res) {
       remind_at: t.remind_at ? iso(t.remind_at) : null,
     }))
 
-    const allItems = [...items, ...dwItems, ...tcItems]
+    const allItems = [...items, ...workItems, ...tcItems]
     await attachUnread(allItems, userId)
     return { items: allItems }
     })

@@ -10,7 +10,7 @@
 // (trước đây gọi là "Ban KT Cơ điện", xem middleware/deptWorkAccess.js).
 export const DEPT_DU_AN_CGCN = 7
 
-// Ban Kỹ thuật (8).
+// Ban Kỹ thuật (8) — ban của module Công việc kỹ thuật (middleware/techWorkAccess.js).
 export const DEPT_KY_THUAT = 8
 
 // Hai ban làm KỸ THUẬT của dự án — dùng cho luật tự thêm người vào danh sách Kỹ thuật

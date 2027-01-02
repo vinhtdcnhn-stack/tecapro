@@ -44,6 +44,7 @@ const GLOBAL = [
   // này → chỉ thấy HĐ mình được phân công. Chỉ mở rộng phạm vi XEM; ghi vẫn theo vai trò HĐ.
   { key: 'module.contracts.view_all',    group: 'Vào module', label: 'Hợp đồng bán — Xem tất cả HĐ (danh sách)', requires: ['module.contracts.view'] },
   { key: 'module.deptwork.view',         group: 'Vào module', label: 'Công việc — Dự án & chuyển giao công nghệ' },
+  { key: 'module.techwork.view',         group: 'Vào module', label: 'Công việc — Kỹ thuật' },
   { key: 'module.tender.view',           group: 'Vào module', label: 'Công việc — Kế hoạch đấu thầu' },
   { key: 'module.approvals.view',        group: 'Vào module', label: 'Đề xuất' },
   { key: 'module.warranty_lookup.view',  group: 'Vào module', label: 'Tra cứu bảo hành' },
@@ -95,6 +96,7 @@ const GLOBAL = [
   // Cấp được theo VỊ TRÍ (position_permission) HOẶC theo PHÒNG BAN (department_permission).
   // Bên trong module (sidebar tab nào hiện, ai tạo/giao/sửa/xóa) do HARDCODE quyết định
   // (deptWorkAccess.js: dữ liệu neo phòng 7, quản lý neo vị trí TP/PP) — KHÔNG qua RBAC.
+  // Ban Kỹ thuật có module riêng cùng kiểu: module.techwork.view, techWorkAccess.js, phòng 8.
 ]
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -240,6 +242,11 @@ export const PAGES = [
     id: 'deptwork', label: 'Công việc phòng', scope: 'global',
     test: (p) => p.startsWith('/cong-viec/kt-co-dien'),
     permKeys: ['module.deptwork.view'],
+  },
+  {
+    id: 'techwork', label: 'Công việc kỹ thuật', scope: 'global',
+    test: (p) => p.startsWith('/cong-viec/ky-thuat'),
+    permKeys: ['module.techwork.view'],
   },
   {
     id: 'tender', label: 'Đấu thầu', scope: 'global',

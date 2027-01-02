@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { cacheDel, cacheVersion, bumpVersion, isCacheReady } from '../cache.js'
 import { markCacheUsed } from '../middleware/cacheHint.js'
 import { DEPT_KT_CO_DIEN, MANAGER_POSITION_IDS } from '../middleware/deptWorkAccess.js'
+import { TECH_WORK_DEPT_ID } from '../middleware/techWorkAccess.js'
 
 // Trung tâm QUY ƯỚC KEY + LỚP INVALIDATION cho toàn bộ cache. Gom hết vào 1 file để
 // invalidation-chính-xác dễ bảo trì (không rải chuỗi key khắp controller). Controller ĐỌC
@@ -337,6 +338,28 @@ export async function invalidateDashboardsForDeptWorkTask(taskId) {
         WHERE u.department_id = $2
           AND (ap.position_id = ANY($3::int[]) OR u.role = 1)`,
       [taskId, DEPT_KT_CO_DIEN, MANAGER_POSITION_IDS],
+    )
+    await Promise.all(rows.map((r) => invalidateUserDashboards(r.id)))
+  } catch {
+    // bỏ qua
+  }
+}
+
+// Như trên, cho VIỆC CỦA BAN KỸ THUẬT (module techWork).
+export async function invalidateDashboardsForTechWorkTask(taskId) {
+  if (taskId == null) return
+  try {
+    const { rows } = await pool.query(
+      `SELECT a.assignee_id AS id
+         FROM tech_work_assignment a
+        WHERE a.task_id = $1 AND a.is_active
+       UNION
+       SELECT u.id
+         FROM app_user u
+         LEFT JOIN app_user_position ap ON ap.user_id = u.id
+        WHERE u.department_id = $2
+          AND (ap.position_id = ANY($3::int[]) OR u.role = 1)`,
+      [taskId, TECH_WORK_DEPT_ID, MANAGER_POSITION_IDS],
     )
     await Promise.all(rows.map((r) => invalidateUserDashboards(r.id)))
   } catch {

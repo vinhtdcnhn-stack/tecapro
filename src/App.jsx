@@ -9,6 +9,7 @@ import ChangePasswordModal from './components/auth/ChangePasswordModal'
 import PermissionPanel from './components/permissions/PermissionPanel'
 import RowAuditViewer from './components/audit/RowAuditViewer'
 import useLiveAlerts from './hooks/useLiveAlerts'
+import { DEPT_KY_THUAT } from './lib/departments'
 // HomePage (trang đích mặc định) và LoginPage nạp ngay để không chớp màn chờ lúc vào.
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -26,6 +27,7 @@ const QldaPage = lazyWithPreload(() => import('./pages/QldaPage'))
 const QldaDetailPage = lazyWithPreload(() => import('./pages/QldaDetailPage'))
 const QuantriPage = lazyWithPreload(() => import('./pages/QuantriPage'))
 const DeptWorkPage = lazyWithPreload(() => import('./pages/DeptWorkPage'))
+const TechWorkPage = lazyWithPreload(() => import('./pages/TechWorkPage'))
 const TenderPage = lazyWithPreload(() => import('./pages/TenderPage'))
 const TenderDetailPage = lazyWithPreload(() => import('./pages/TenderDetailPage'))
 const MyTenderTaskPage = lazyWithPreload(() => import('./pages/MyTenderTaskPage'))
@@ -34,7 +36,7 @@ const WarrantyLookupPage = lazyWithPreload(() => import('./pages/WarrantyLookupP
 
 // Các trang được nạp sẵn lúc rảnh (sau khi đăng nhập). QldaDetailPage đứng đầu vì hay mở nhất.
 const PRELOAD_ROUTES = [
-  QldaPage, QldaDetailPage, ApprovalPage, DeptWorkPage,
+  QldaPage, QldaDetailPage, ApprovalPage, DeptWorkPage, TechWorkPage,
   TenderPage, TenderDetailPage, MyTenderTaskPage, QuantriPage, WarrantyLookupPage,
 ]
 
@@ -56,12 +58,13 @@ function Layout() {
 
   // Long-poll hợp nhất: nền đỏ cảnh báo (việc HĐ + việc phòng) và badge inbox đề xuất,
   // qua MỘT kết nối duy nhất tới server (thay 3 vòng poll định kỳ cũ).
-  const { inbox: inboxCount, ct, dw, tn } = useLiveAlerts(user)
+  const { inbox: inboxCount, ct, dw, tw, tn } = useLiveAlerts(user)
   // Việc chưa đọc để badge số trên icon Trang chủ (thay cho nền đỏ toàn trang giờ bị ô
   // trắng full-bleed che). Cùng điều kiện với nền cảnh báo: việc HĐ (mọi user) + việc
-  // phòng (chỉ admin / Ban KT Cơ điện, dept 7) + đầu việc đấu thầu (server tự lọc liên quan).
+  // phòng (chỉ admin / Ban KT Cơ điện, dept 7) + việc Ban Kỹ thuật (admin / dept 8) + đầu việc đấu thầu (server tự lọc liên quan).
   const dwEligible = !!user && (Number(user.role) === 1 || Number(user.department_id) === 7)
-  const homeUnread = (ct || 0) + (dwEligible ? (dw || 0) : 0) + (tn || 0)
+  const twEligible = !!user && (Number(user.role) === 1 || Number(user.department_id) === DEPT_KY_THUAT)
+  const homeUnread = (ct || 0) + (dwEligible ? (dw || 0) : 0) + (twEligible ? (tw || 0) : 0) + (tn || 0)
 
   // Sau khi đăng nhập, nạp sẵn chunk các trang lúc trình duyệt rảnh → chuyển trang tức thì.
   useEffect(() => { if (user) preloadRoutesOnIdle(PRELOAD_ROUTES) }, [user])
@@ -174,6 +177,14 @@ export default function App() {
         <Route
           path="/cong-viec/kt-co-dien/:section"
           element={<RequireAuth><DeptWorkPage /></RequireAuth>}
+        />
+        <Route
+          path="/cong-viec/ky-thuat"
+          element={<RequireAuth><Navigate to="/cong-viec/ky-thuat/board" replace /></RequireAuth>}
+        />
+        <Route
+          path="/cong-viec/ky-thuat/:section"
+          element={<RequireAuth><TechWorkPage /></RequireAuth>}
         />
         <Route
           path="/cong-viec/dau-thau"

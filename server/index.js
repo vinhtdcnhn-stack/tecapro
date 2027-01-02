@@ -9,6 +9,7 @@ import { startCacheWarmer } from './services/cacheWarmer.js'
 import apiRoutes from './routes/index.js'
 import { requireAuth } from './middleware/auth.js'
 import { deptWorkUploads } from './middleware/deptWorkUploads.js'
+import { techWorkUploads } from './middleware/techWorkUploads.js'
 import { securityHeaders } from './middleware/securityHeaders.js'
 import { logger } from './utils/logger.js'
 import { startReminderScheduler } from './services/reminderScheduler.js'
@@ -68,8 +69,8 @@ app.use(express.json())
 
 // Serve uploaded files — YÊU CẦU đăng nhập (link same-origin ở production tự gửi cookie phiên).
 // Tài liệu HĐ phục vụ qua /api/files/:id/view; mount này chủ yếu cho file đính kèm công việc.
-// deptWorkUploads: tệp của việc phòng chỉ mở được khi xem được việc đó.
-app.use('/uploads', requireAuth, deptWorkUploads, express.static(path.join(__dirname, 'uploads'), {
+// deptWorkUploads / techWorkUploads: tệp của việc phòng chỉ mở được khi xem được việc đó.
+app.use('/uploads', requireAuth, deptWorkUploads, techWorkUploads, express.static(path.join(__dirname, 'uploads'), {
   // File upload có tên duy nhất (timestamp) và không bao giờ đổi nội dung → cache "immutable"
   // 1 năm: trình duyệt phục vụ thẳng từ cache, lần sau không cần cả request kiểm tra. Dùng
   // `private` (không cache ở proxy dùng chung) vì file nằm sau requireAuth.

@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { userIsHeadOrDeputy } from '../middleware/deptWorkAccess.js'
+import { userIsHeadOrDeputy as userIsTechHead } from '../middleware/techWorkAccess.js'
 import { userIsHead } from '../middleware/tenderAccess.js'
 import { pendingInfo } from './dashboardItems.js'
 
@@ -12,6 +13,7 @@ import { pendingInfo } from './dashboardItems.js'
 // lệch thì nền đỏ báo có việc chưa đọc mà hộp thư lại rỗng:
 //   • việc HĐ (contract_task)      → người tạo / được giao / PM của HĐ
 //   • việc phòng (dept_work_task)  → trưởng-phó (thấy hết) / người tạo / đang được giao
+//   • việc Ban Kỹ thuật (tech_work_task) → như việc phòng
 //   • đầu việc đấu thầu (tender_checklist_item) → trưởng phòng (thấy hết) / người tạo /
 //        được giao / người làm thầu gói
 //
@@ -26,11 +28,12 @@ export async function getUnreadInbox(req, res) {
   const userId = parseInt(req.params.userId)
   if (!userId) return res.status(400).json({ error: 'userId không hợp lệ' })
   try {
-    const [isHead, isTenderHead] = await Promise.all([
+    const [isHead, isTechHead, isTenderHead] = await Promise.all([
       userIsHeadOrDeputy(userId, req.user?.role),
+      userIsTechHead(userId, req.user?.role),
       userIsHead(userId, req.user?.role),
     ])
-    const [{ rows: ct }, { rows: dw }, { rows: tn }, { rows: trk }] = await Promise.all([
+    const [{ rows: ct }, { rows: dw }, { rows: tw }, { rows: tn }, { rows: trk }] = await Promise.all([
       pool.query(
         `SELECT t.id, t.contract_out_id, co.contract_no, t.title, t.due_date,
                 t.completion_pending, t.completion_requested_at,
@@ -63,6 +66,21 @@ export async function getUnreadInbox(req, res) {
                   OR EXISTS (SELECT 1 FROM dept_work_assignment a
                               WHERE a.task_id = e.task_id AND a.is_active AND a.assignee_id = $1) )
           GROUP BY t.id, ru.full_name`, [userId, isHead]),
+      pool.query(
+        `SELECT t.id, t.title, t.due_date,
+                t.completion_pending, t.completion_requested_at,
+                ru.full_name AS completion_requested_by_name,
+                COUNT(e.id)::int AS unread_count, MAX(e.created_at) AS last_unread_at
+           FROM tech_work_entry e
+           JOIN tech_work_task t ON t.id = e.task_id
+           LEFT JOIN app_user ru ON ru.id = t.completion_requested_by
+           LEFT JOIN tech_work_task_read r ON r.task_id = e.task_id AND r.user_id = $1
+          WHERE e.author_id <> $1
+            AND e.created_at > COALESCE(r.last_read_at, 'epoch'::timestamptz)
+            AND ( $2 OR t.created_by = $1
+                  OR EXISTS (SELECT 1 FROM tech_work_assignment a
+                              WHERE a.task_id = e.task_id AND a.is_active AND a.assignee_id = $1) )
+          GROUP BY t.id, ru.full_name`, [userId, isTechHead]),
       pool.query(
         `SELECT i.id, i.title, i.due_date,
                 COALESCE(NULLIF(tn.package_code, ''), tn.package_name) AS package_label,
@@ -98,6 +116,13 @@ export async function getUnreadInbox(req, res) {
         contract_id: null, contract_no: null,
         due_date: iso(t.due_date), title: t.title || 'Công việc', kind: 'Công việc',
         sub: 'KT Cơ điện', unread_count: t.unread_count, last_unread_at: t.last_unread_at,
+        ...pendingInfo(t),
+      })),
+      ...tw.map(t => attach({
+        source_type: 'tech_work_task', source_id: t.id, side: 'Phòng',
+        contract_id: null, contract_no: null,
+        due_date: iso(t.due_date), title: t.title || 'Công việc', kind: 'Công việc',
+        sub: 'Kỹ thuật', unread_count: t.unread_count, last_unread_at: t.last_unread_at,
         ...pendingInfo(t),
       })),
       ...tn.map(t => attach({

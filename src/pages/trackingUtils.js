@@ -47,6 +47,7 @@ const IN_TAB = {
 export function targetUrl(it) {
   // Việc module KT Cơ điện không gắn hợp đồng → mở thẳng việc đó trên bảng công việc phòng.
   if (it.source_type === 'dept_work_task') return `/cong-viec/kt-co-dien/board?task=${it.source_id}`
+  if (it.source_type === 'tech_work_task') return `/cong-viec/ky-thuat/board?task=${it.source_id}`
   // Đầu việc checklist đấu thầu → trang riêng cho người được giao (không vào module Đấu thầu).
   // tl=1: mở luôn drawer dòng thời gian trao đổi (nội dung chưa đọc nằm trong đó).
   if (it.source_type === 'tender_checklist') return `/viec-dau-thau/${it.source_id}?tl=1`

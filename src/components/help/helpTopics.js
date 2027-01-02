@@ -10,6 +10,7 @@ import { CONTRACTS_CORE_PAGES } from './topics/contractsCore'
 import { CONTRACTS_FINANCE_PAGES } from './topics/contractsFinance'
 import { CONTRACT_IN_GROUP } from './topics/contractIn'
 import { DEPTWORK_GROUP, TENDER_GROUP, APPROVALS_GROUP } from './topics/deptTenderApproval'
+import { TECHWORK_GROUP } from './topics/techWork'
 import { ACCOUNTING_GROUP, WARRANTY_GROUP } from './topics/accountingWarranty'
 import { ADMIN_GROUP } from './topics/admin'
 import { MOBILE_APP_GROUP } from './topics/mobileApp'
@@ -28,6 +29,7 @@ export const HELP_GROUPS = [
   CONTRACTS_GROUP,
   CONTRACT_IN_GROUP,
   DEPTWORK_GROUP,
+  TECHWORK_GROUP,
   TENDER_GROUP,
   APPROVALS_GROUP,
   ACCOUNTING_GROUP,

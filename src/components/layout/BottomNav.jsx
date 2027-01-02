@@ -10,10 +10,11 @@ import './BottomNav.css'
 //
 // Ô nào có nhiều mục con thì chạm sẽ BUNG menu nổi trên thanh để chọn thẳng (không phải
 // vào trong mới thấy), giữ tối đa chỗ hiển thị:
-//  • "Công việc": Dự án/CGCN + Đấu thầu (danh sách phẳng)
+//  • "Công việc": Dự án/CGCN + Kỹ thuật + Đấu thầu (danh sách phẳng)
 //  • "Hệ thống": Người dùng, Phòng ban, Phân quyền, Sao lưu… (theo nhóm, dùng systemNav)
 const WORK_CHILDREN = [
   { label: 'Dự án và chuyển giao công nghệ', path: '/cong-viec/kt-co-dien', perm: 'module.deptwork.view' },
+  { label: 'Kỹ thuật',                       path: '/cong-viec/ky-thuat',   perm: 'module.techwork.view' },
   { label: 'Kế hoạch đấu thầu',              path: '/cong-viec/dau-thau',   perm: 'module.tender.view' },
 ]
 

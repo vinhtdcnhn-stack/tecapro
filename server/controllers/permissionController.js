@@ -173,7 +173,7 @@ export async function addPositionMember(req, res) {
     'INSERT INTO app_user_position (user_id, position_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
     [userId, positionId],
   )
-  invalidateLookup('users', 'managers', 'dw-members', 'approval-users')
+  invalidateLookup('users', 'managers', 'dw-members', 'tw-members', 'approval-users')
   res.json({ success: true })
 }
 
@@ -196,7 +196,7 @@ export async function removePositionMember(req, res) {
   } finally {
     client.release()
   }
-  invalidateLookup('users', 'managers', 'dw-members', 'approval-users')
+  invalidateLookup('users', 'managers', 'dw-members', 'tw-members', 'approval-users')
   res.json({ success: true })
 }
 

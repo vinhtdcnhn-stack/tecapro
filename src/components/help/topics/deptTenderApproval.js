@@ -3,7 +3,7 @@
 export const DEPTWORK_GROUP = {
   id: 'deptwork',
   icon: '🗂️',
-  title: 'Công việc phòng',
+  title: 'Công việc — Dự án và chuyển giao công nghệ',
   perm: 'module.deptwork.view',
   pages: [
     {

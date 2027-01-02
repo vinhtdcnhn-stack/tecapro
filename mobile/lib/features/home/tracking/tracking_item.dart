@@ -73,6 +73,7 @@ class TrackingItem {
   /// Đường dẫn mở thẳng tới đúng nơi chứa mốc (giống `targetUrl` web).
   String? get targetUrl {
     if (sourceType == 'dept_work_task') return '/cong-viec/kt-co-dien/board?task=$sourceId';
+    if (sourceType == 'tech_work_task') return '/cong-viec/ky-thuat/board?task=$sourceId';
     if (sourceType == 'tender_checklist') return '/viec-dau-thau/$sourceId?tl=1';
     if (contractId == null) return null;
     if (side == 'Nhập' && contractInId != null) {
